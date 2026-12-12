@@ -555,17 +555,20 @@ def test_sync_and_async_clients_have_the_same_methods(sync_cls: type, async_cls:
 
 
 def test_every_documented_route_has_a_method() -> None:
-    """The public API has 42 operations (OpenAPI tags «API площадки», «Фабрика ботов», «API рекламодателя»)."""
+    """The public API has 45 operations (OpenAPI tags «API площадки», «Фабрика ботов», «API рекламодателя»)."""
     count = sum(len(_public(c)) for c in (Boostly, BoostlyFactory, BoostlyAdvertiser))
     helpers = {"close", "rewardable", "verify_webhook", "parse_webhook", "iter_events", "iter_bots", "check_many"}
     routes = count - sum(1 for c in (Boostly, BoostlyFactory, BoostlyAdvertiser) for n in _public(c) if n in helpers)
-    assert routes + 1 == 42  # check_many is POST /v1/tasks/check
+    assert routes + 1 == 45  # check_many is POST /v1/tasks/check
 
 
 # Every method of the SDK and the one route it calls: a renamed method or a wrong path fails here, not only a count.
 ROUTE_OF = {
     "Boostly": {
         "tasks": ("GET", "/v1/tasks", lambda c: c.tasks(1)),
+        "sandbox_run": ("POST", "/v1/sandbox/run", lambda c: c.sandbox_run()),
+        "webhook_history": ("GET", "/v1/webhook/history", lambda c: c.webhook_history()),
+        "webhook_replay": ("POST", "/v1/webhook/replay/5", lambda c: c.webhook_replay(5)),
         "check": ("POST", "/v1/tasks/t1/check", lambda c: c.check(1, "t1")),
         "check_many": ("POST", "/v1/tasks/check", lambda c: c.check_many(1, ["t1"])),
         "gate": ("GET", "/v1/gate", lambda c: c.gate(1, fail_open=False)),
@@ -642,10 +645,10 @@ def test_every_method_calls_its_own_route(cls: type) -> None:
         assert (request.method, request.url.path) == (verb, path), name
 
 
-def test_the_route_table_covers_the_42_public_operations() -> None:
+def test_the_route_table_covers_the_45_public_operations() -> None:
     operations = {
         (verb, re.sub(r"/(t1|5|c1|flyer)(?=/|$)", "/{}", path))
         for table in ROUTE_OF.values()
         for verb, path, _ in table.values()
     }
-    assert len(operations) == 42
+    assert len(operations) == 45

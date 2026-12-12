@@ -152,6 +152,11 @@ def _campaign(**kwargs: Any) -> Callable[[Any], Any]:
         lambda c: c.edit_campaign("c"),
         lambda c: c.edit_campaign("c", price_minor=0),
         lambda c: c.edit_campaign("c", title="x" * 121),
+        lambda c: c.edit_campaign("c", topic=""),
+        lambda c: c.edit_campaign("c", budget_minor=0),
+        lambda c: c.edit_campaign("c", budget_minor=1.5),
+        lambda c: c.edit_campaign("c", limit_total=0),
+        lambda c: c.edit_campaign("c", limit_total=10_000_001),
         lambda c: c.set_campaign_bots("c", ["nope"]),
         lambda c: c.spread_campaign("c", 0),
         lambda c: c.spread_campaign("c", 91),
@@ -370,9 +375,11 @@ def test_advertiser_small_calls() -> None:
         ]
     )
     with sync_client(BoostlyAdvertiser, server, ADV_KEY) as client:
-        client.edit_campaign("c1", topic="games", price_minor=170)
+        client.edit_campaign("c1", topic="games", price_minor=170, budget_minor=50_000, limit_total=300)
         assert client.set_campaign_link("c1", "https://t.me/b?start=x") == "https://t.me/b?start=x"
         assert client.set_campaign_link("c1") == ""
         client.transfer_recipient(" @someone ")
-    assert server.bodies[0] == {"topic": "games", "price": 170} and server.bodies[2] == {"link": ""}
+    assert server.bodies[0] == {"topic": "games", "price": 170, "budget": 50_000, "limit_total": 300} and server.bodies[
+        2
+    ] == {"link": ""}
     assert dict(server.requests[3].url.params) == {"recipient": "@someone"}

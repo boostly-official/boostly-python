@@ -178,8 +178,9 @@ class Boostly(_SyncClient):
     ) -> m.GateResult:
         """Mandatory subscription: may this user use the bot now? Call before your normal answer.
 
-        If Boostly cannot answer (network, timeout, limit, server error) the user is let through
-        (``access=True, fail_open=True``), as the API asks; ``fail_open=False`` raises instead. Not retried, so
+        On any error of Boostly (network, timeout, limit, server error, a refused key, an unexpected answer) the user
+        is let through (``access=True, fail_open=True``), as the API asks; errors that will not pass by themselves are
+        logged as warnings. ``fail_open=False`` raises instead. Not retried, so
         your bot never waits for it longer than one timeout.
         """
         try:
@@ -194,9 +195,13 @@ class Boostly(_SyncClient):
                 retry=t.NO_RETRY,
             )
         except BoostlyError as error:
-            if fail_open and error.retryable:
-                return m.GateResult.opened()
-            raise
+            if not fail_open:
+                raise
+            # The API asks to keep access on any error, 429 or timeout: the bot stays usable. An error that will not
+            # pass by itself (a wrong key, an unexpected answer) is logged so it does not go unnoticed.
+            if not error.retryable:
+                t.logger.warning("GET /v1/gate failed (%s, HTTP %s): user let through", error.code, error.status)
+            return m.GateResult.opened()
 
     def gate_check(self, user_id: int) -> m.GateResult:
         """The «Check» button of the mandatory subscription."""
@@ -453,9 +458,11 @@ class BoostlyAdvertiser(_SyncClient):
         title: Optional[str] = None,
         topic: Optional[str] = None,
         price_minor: Optional[int] = None,
+        budget_minor: Optional[int] = None,
+        limit_total: Optional[int] = None,
     ) -> m.Status:
-        """Change a campaign before moderation: title, topic, price."""
-        return self._run(ep.edit_campaign(campaign_id, title, topic, price_minor))
+        """Change a campaign before moderation: title, topic, price, budget, limit. No money moves."""
+        return self._run(ep.edit_campaign(campaign_id, title, topic, price_minor, budget_minor, limit_total))
 
     def delete_campaign(self, campaign_id: str) -> m.Status:
         """Delete a campaign on moderation or rejected (no money moves)."""

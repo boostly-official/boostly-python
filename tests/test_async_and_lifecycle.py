@@ -223,6 +223,7 @@ async def test_async_check_many_and_gate_fail_closed() -> None:
         assert (await client.check_many(5, [])).results == []
         assert (await client.check_many(5, [str(i) for i in range(31)])).confirmed_ids == []
     assert len(server.requests) == 2
-    async with async_client(AsyncBoostly, Server([httpx.Response(401)])) as client:
+    async with async_client(AsyncBoostly, Server([httpx.Response(401), httpx.Response(401)])) as client:
+        assert (await client.gate(5)).fail_open  # the API asks to keep access on any error
         with pytest.raises(boostly.AuthenticationError):
-            await client.gate(5)
+            await client.gate(5, fail_open=False)

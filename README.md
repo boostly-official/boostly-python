@@ -165,7 +165,7 @@ Settings: `max_tasks` (1–30), `refresh_seconds` (60–604800), `only_channels`
 | `campaigns()` | `GET /campaigns` | `list[Campaign]` | yes |
 | `campaign(campaign_id)` | `GET /campaigns/{id}` | `Campaign` | yes |
 | `create_campaign(*, kind, price_minor, budget_minor, limit_total, ...)` | `POST /campaigns` | `CampaignCreated` | **never** |
-| `edit_campaign(campaign_id, *, title, topic, price_minor)` | `PATCH /campaigns/{id}` | `Status` | yes |
+| `edit_campaign(campaign_id, *, title, topic, price_minor, budget_minor, limit_total)` | `PATCH /campaigns/{id}` | `Status` | yes |
 | `delete_campaign(campaign_id)` | `DELETE /campaigns/{id}` | `Status` | no |
 | `set_campaign_bots(campaign_id, platform_ids)` | `POST /campaigns/{id}/bots` | `list[str]` | yes |
 | `spread_campaign(campaign_id, days)` | `POST /campaigns/{id}/spread` | `int` (daily limit) | yes |
@@ -209,9 +209,10 @@ else:
     answer_normally()
 ```
 
-If Boostly cannot answer (network, timeout, limit, server error), `gate()` lets the user through
-(`access=True, fail_open=True`), as the API asks, and is never retried — your bot never waits longer than one timeout.
-Pass `fail_open=False` to get the error instead. The «Check» button calls `boostly.gate_check(user_id)`.
+On any error of Boostly — network, timeout, limit, server error, a refused key or an unexpected answer — `gate()` lets
+the user through (`access=True, fail_open=True`), as the API asks, and is never retried: your bot never waits longer
+than one timeout. Errors that will not pass by themselves (such as a revoked key) are logged as warnings on the
+`boostly` logger. Pass `fail_open=False` to get the error instead. The «Check» button calls `boostly.gate_check(user_id)`.
 
 ## Events and webhooks
 
@@ -388,7 +389,7 @@ for scripts, threads, Django or Flask. Both send exactly the same requests.
 **Can a retry charge me twice?** No. Money operations are never repeated by the SDK, and a repeat you make with the
 same `idempotency_key` returns the first result.
 
-**What if Boostly is down during the mandatory subscription check?** `gate()` lets the user in (`fail_open=True`).
+**What if Boostly is down or answers with an error during the mandatory subscription check?** `gate()` lets the user in (`fail_open=True`).
 
 **Where is a field the SDK does not know yet?** In `model.raw` (or `model["field"]`).
 

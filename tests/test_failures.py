@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import pickle
 import socket
 import ssl
@@ -14,7 +15,7 @@ import boostly
 from boostly import AsyncBoostly, AsyncBoostlyAdvertiser, Boostly, BoostlyAdvertiser
 from boostly import _transport as t
 
-from .conftest import ADV_KEY, CONTRACT, Server, async_client, recorded, sync_client
+from .conftest import ADV_KEY, CONTRACT, KEY, Server, async_client, recorded, sync_client
 
 
 def ok() -> httpx.Response:
@@ -383,12 +384,52 @@ def test_gate_lets_the_user_through_when_boostly_cannot_answer(no_sleep: List[fl
         pytest.raises(boostly.BoostlyConnectionError),
     ):
         client.gate(5, fail_open=False)
-    with (
-        sync_client(Boostly, Server([httpx.Response(401, json={"error": {"code": "unauthorized"}})])) as client,
-        pytest.raises(boostly.AuthenticationError),
-    ):
-        client.gate(5)  # a wrong key is a configuration error, not a reason to hide it
     assert no_sleep == []
+
+
+GATE_ERRORS = [
+    (lambda: httpx.Response(401, json={"error": {"code": "unauthorized"}}), boostly.AuthenticationError),
+    (lambda: httpx.Response(403, json={"error": {"code": "forbidden"}}), boostly.PermissionDeniedError),
+    (lambda: httpx.Response(404, json={"detail": "Not Found"}), boostly.NotFoundError),
+    (lambda: httpx.Response(409, json={"error": {"code": "platform_not_active"}}), boostly.ConflictError),
+    (lambda: httpx.Response(422, json={"error": {"code": "invalid_request"}}), boostly.ValidationError),
+    (lambda: httpx.Response(400, json={"error": {"code": "bad_request"}}), boostly.BadRequestError),
+    (lambda: httpx.Response(200, text="<html>proxy page</html>"), boostly.UnexpectedResponseError),
+    (lambda: httpx.Response(200, json={"tasks": "not a list"}), boostly.UnexpectedResponseError),
+    (lambda: httpx.Response(302, headers={"Location": "https://other.example/"}), boostly.UnexpectedRedirectError),
+]
+
+
+@pytest.mark.parametrize(("answer", "error"), GATE_ERRORS)
+def test_gate_lets_the_user_through_on_any_error_of_boostly(
+    answer: Any, error: type, caplog: pytest.LogCaptureFixture
+) -> None:
+    # The API docs for GET /v1/gate: keep access on any error, 429 or timeout, so the bot stays usable.
+    with caplog.at_level(logging.WARNING, logger="boostly"), sync_client(Boostly, Server([answer()])) as client:
+        result = client.gate(5)
+    assert result.access and result.fail_open and result.tasks == []
+    # A wrong key or an unexpected answer must still be visible: it is logged, without the key.
+    warnings = [r for r in caplog.records if r.name == "boostly" and r.levelno == logging.WARNING]
+    assert len(warnings) == 1 and "/v1/gate" in warnings[0].getMessage()
+    assert KEY not in caplog.text
+    with sync_client(Boostly, Server([answer()])) as client, pytest.raises(error):
+        client.gate(5, fail_open=False)
+
+
+@pytest.mark.parametrize(("answer", "error"), GATE_ERRORS)
+async def test_async_gate_lets_the_user_through_on_any_error_of_boostly(answer: Any, error: type) -> None:
+    async with async_client(AsyncBoostly, Server([answer()])) as client:
+        result = await client.gate(5)
+    assert result.access and result.fail_open
+    async with async_client(AsyncBoostly, Server([answer()])) as client:
+        with pytest.raises(error):
+            await client.gate(5, fail_open=False)
+
+
+def test_gate_still_raises_on_wrong_arguments() -> None:
+    # A bug in the calling code is not an error of Boostly: it is not hidden.
+    with sync_client(Boostly, Server([])) as client, pytest.raises(TypeError):
+        client.gate("5")  # type: ignore[arg-type]
 
 
 def test_errors_survive_pickling() -> None:

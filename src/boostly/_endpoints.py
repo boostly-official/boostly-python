@@ -458,16 +458,29 @@ def create_campaign(
     return Call("POST", "/campaigns", m.CampaignCreated.parse, json=body, idempotency_key=idempotency_key(key))
 
 
-def edit_campaign(cid: str, title: Optional[str], topic: Optional[str], price_minor: Optional[int]) -> Call[m.Status]:
+def edit_campaign(
+    cid: str,
+    title: Optional[str],
+    topic: Optional[str],
+    price_minor: Optional[int],
+    budget_minor: Optional[int] = None,
+    limit_total: Optional[int] = None,
+) -> Call[m.Status]:
+    # PATCH /campaigns/{id} sets values (title, topic, price, budget, limit_total) on a campaign that is still on
+    # moderation; its budget is not reserved yet, so repeating it moves no money.
     body: Dict[str, Any] = {}
     if title is not None:
         body["title"] = _text(title, "title", 120, 1)
     if topic is not None:
-        body["topic"] = _text(topic, "topic", 60)
+        body["topic"] = _text(topic, "topic", 60, 1)
     if price_minor is not None:
         body["price"] = check_amount(price_minor, "price_minor")
+    if budget_minor is not None:
+        body["budget"] = check_amount(budget_minor, "budget_minor")
+    if limit_total is not None:
+        body["limit_total"] = _int(limit_total, "limit_total", 1, 10_000_000)
     if not body:
-        raise ValueError("nothing to change: pass title, topic or price_minor")
+        raise ValueError("nothing to change: pass title, topic, price_minor, budget_minor or limit_total")
     return Call("PATCH", f"/campaigns/{path_id(cid, 'campaign_id')}", m.Status.parse, json=body, safe=True)
 
 

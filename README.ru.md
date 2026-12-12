@@ -165,7 +165,7 @@ async def on_shutdown():
 | `campaigns()` | `GET /campaigns` | `list[Campaign]` | да |
 | `campaign(campaign_id)` | `GET /campaigns/{id}` | `Campaign` | да |
 | `create_campaign(*, kind, price_minor, budget_minor, limit_total, ...)` | `POST /campaigns` | `CampaignCreated` | **никогда** |
-| `edit_campaign(campaign_id, *, title, topic, price_minor)` | `PATCH /campaigns/{id}` | `Status` | да |
+| `edit_campaign(campaign_id, *, title, topic, price_minor, budget_minor, limit_total)` | `PATCH /campaigns/{id}` | `Status` | да |
 | `delete_campaign(campaign_id)` | `DELETE /campaigns/{id}` | `Status` | нет |
 | `set_campaign_bots(campaign_id, platform_ids)` | `POST /campaigns/{id}/bots` | `list[str]` | да |
 | `spread_campaign(campaign_id, days)` | `POST /campaigns/{id}/spread` | `int` (дневной лимит) | да |
@@ -209,8 +209,9 @@ else:
     answer_normally()
 ```
 
-Если Boostly не может ответить (сеть, таймаут, лимит, ошибка сервера), `gate()` пропускает пользователя
-(`access=True, fail_open=True`), как просит API, и не повторяется — бот не ждёт дольше одного таймаута.
+При любой ошибке Boostly — сеть, таймаут, лимит, ошибка сервера, отклонённый ключ или неожиданный ответ — `gate()`
+пропускает пользователя (`access=True, fail_open=True`), как просит API, и не повторяется: бот не ждёт дольше одного
+таймаута. Ошибки, которые сами не пройдут (например, отозванный ключ), пишутся в лог `boostly` как предупреждения.
 `fail_open=False` вернёт ошибку. Кнопка «Проверить» вызывает `boostly.gate_check(user_id)`.
 
 ## События и вебхуки
@@ -389,7 +390,7 @@ with BoostlyFactory() as factory:  # BOOSTLY_FACTORY_KEY
 **Может ли повтор списать деньги дважды?** Нет. SDK никогда сам не повторяет денежные операции, а ваш повтор с тем же
 `idempotency_key` возвращает первый результат.
 
-**Что если Boostly недоступен во время проверки ОП?** `gate()` пропускает пользователя (`fail_open=True`).
+**Что если Boostly недоступен или ответил ошибкой во время проверки ОП?** `gate()` пропускает пользователя (`fail_open=True`).
 
 **Где поле, которое SDK ещё не знает?** В `model.raw` (или `model["field"]`).
 

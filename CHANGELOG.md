@@ -20,7 +20,9 @@ The first release of the official Boostly Python SDK on PyPI, published as `boos
 - Bounded retries with exponential backoff, jitter and `Retry-After`, only for calls that are safe to repeat.
 - Money operations (`transfer`, `fund_campaign`, `create_campaign`) always send an `Idempotency-Key` and are never
   repeated by the SDK. The key is on the error, so you can repeat the call yourself safely.
-- `gate()` lets the user through when Boostly cannot answer (`fail_open=True`), as the API asks.
+- `gate()` lets the user through on any error of Boostly (`fail_open=True`), as the API asks; errors that will not
+  pass by themselves are logged as warnings.
+- `edit_campaign()` changes the title, topic, price, budget and limit of a campaign on moderation.
 - Webhook helpers: `verify_webhook`, `parse_webhook`, `rewardable`.
 - Money helpers: `usd_to_minor`, `minor_to_usd`, `format_usd` (exact `Decimal`, no `float`).
 - Keys and the base URL from environment variables: `BOOSTLY_API_KEY`, `BOOSTLY_FACTORY_KEY`,

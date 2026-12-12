@@ -4,6 +4,8 @@ All notable changes to `boostly-sdk` are listed here. The project follows [Seman
 
 ## [Unreleased]
 
+## [1.1.1]
+
 - Task checks no longer retry automatically; their SDK-managed default read timeout is 15 seconds. Caller-supplied timeouts remain unchanged.
 - Exclusions preserve complete task IDs within the 50-ID and 2000-character limits.
 - Added sandbox runs, manual webhook history and replay, and typed campaign price grids, audiences and protection.
@@ -88,6 +90,7 @@ What changed:
   and `AuthenticationError` are new.
 - New: the advertiser API (`BoostlyAdvertiser`), retries and `iter_bots()`.
 
-[Unreleased]: https://github.com/Boostly-Official/boostly-python/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/Boostly-Official/boostly-python/compare/v1.1.1...HEAD
+[1.1.1]: https://github.com/Boostly-Official/boostly-python/compare/v1.0.1...v1.1.1
 [1.0.1]: https://github.com/Boostly-Official/boostly-python/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/Boostly-Official/boostly-python/releases/tag/v1.0.0

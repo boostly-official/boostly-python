@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import time
-from typing import Any, AsyncIterator, Iterable, List, Optional, Sequence, TypeVar, Union
+from typing import Any, Dict, AsyncIterator, Iterable, List, Optional, Sequence, TypeVar, Union
 
 import httpx
 
@@ -251,6 +251,18 @@ class AsyncBoostly(_AsyncClient):
     async def test_webhook(self) -> m.WebhookTestResult:
         """Send a ``webhook.test`` event to the address and report whether it answered 2xx."""
         return await self._run(ep.test_webhook())
+
+    async def sandbox_run(self, *, send_webhook: bool = False) -> Dict[str, Any]:
+        """Run test fixtures without real task credit; optionally send a test webhook."""
+        return await self._run(ep.sandbox_run(send_webhook))
+
+    async def webhook_history(self) -> List[Dict[str, Any]]:
+        """Recent manual webhook deliveries."""
+        return await self._run(ep.webhook_history())
+
+    async def webhook_replay(self, sequence: int) -> Dict[str, Any]:
+        """Replay a recorded event with its original ID, without automatic retries."""
+        return await self._run(ep.webhook_replay(sequence))
 
     async def self_test(self) -> m.SelfTest:
         """How ready the integration is, in percent, and what to fix."""

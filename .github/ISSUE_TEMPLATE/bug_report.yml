@@ -1,0 +1,28 @@
+name: Bug report
+description: Something in the SDK does not work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never paste an API key, webhook secret, bot token or user data.** Report security problems privately, as described in SECURITY.md.
+  - type: input
+    id: version
+    attributes:
+      label: SDK version
+      description: "`python -c \"import boostly; print(boostly.__version__)\"`"
+    validations:
+      required: true
+  - type: input
+    id: python
+    attributes:
+      label: Python version and OS
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: The smallest code that shows the problem, what you expected and what you got (with keys removed).
+    validations:
+      required: true

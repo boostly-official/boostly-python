@@ -31,6 +31,7 @@ class _Core:
         )
         # A client you pass keeps its own timeout unless you give one here.
         self._timeout: Any = httpx.USE_CLIENT_DEFAULT if (timeout is None and has_client) else t.make_timeout(timeout)
+        self._default_timeout = timeout is None and not has_client
         self.retry = t.make_retry(retry)
         self._headers: Dict[str, str] = {
             "Authorization": "Bearer " + self._key,
@@ -48,7 +49,11 @@ class _Core:
             params=call.params,
             json=call.json,
             headers=t.request_headers(self._headers, call),
-            timeout=self._timeout,
+            timeout=(
+                httpx.Timeout(15.0, connect=5.0)
+                if self._default_timeout and call.method == "POST" and call.path.startswith("/v1/tasks/")
+                else self._timeout
+            ),
         )
         return request
 

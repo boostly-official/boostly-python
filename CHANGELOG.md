@@ -1,0 +1,66 @@
+# Changelog
+
+All notable changes to `boostly-sdk` are listed here. The project follows [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [1.0.0] — first PyPI release
+
+The first release of the official Boostly Python SDK on PyPI, published as `boostly-sdk` (module `boostly`).
+
+### Added
+
+- Clients for all three parts of the public Boostly API, each as a sync and an async class with the same methods:
+  - platform API: `Boostly` / `AsyncBoostly` (13 routes);
+  - bot factory: `BoostlyFactory` / `AsyncBoostlyFactory` (9 routes);
+  - advertiser API: `BoostlyAdvertiser` / `AsyncBoostlyAdvertiser` (20 routes, including the personal factory-key routes).
+- Typed, frozen models for every answer. Each model keeps the full JSON in `.raw`, and `model["field"]` still works.
+- One error hierarchy: `BoostlyError` → connection, timeout, API (400/401/403/404/409/422/429/5xx), unexpected
+  response, redirect and webhook-signature errors. Every error carries `code`, `status`, `retryable` and `retry_after`.
+- Bounded retries with exponential backoff, jitter and `Retry-After`, only for calls that are safe to repeat.
+- Money operations (`transfer`, `fund_campaign`, `create_campaign`) always send an `Idempotency-Key` and are never
+  repeated by the SDK. The key is on the error, so you can repeat the call yourself safely.
+- `gate()` lets the user through when Boostly cannot answer (`fail_open=True`), as the API asks.
+- Webhook helpers: `verify_webhook`, `parse_webhook`, `rewardable`.
+- Money helpers: `usd_to_minor`, `minor_to_usd`, `format_usd` (exact `Decimal`, no `float`).
+- Keys and the base URL from environment variables: `BOOSTLY_API_KEY`, `BOOSTLY_FACTORY_KEY`,
+  `BOOSTLY_ADVERTISER_KEY`, `BOOSTLY_BASE_URL`.
+- Examples for plain Python, asyncio, aiogram 3, python-telegram-bot, a FastAPI webhook receiver and an advertiser
+  script.
+- `py.typed`: type information for mypy and pyright.
+
+### Security
+
+- TLS certificates are always verified. Redirects are never followed, so the key is never sent to another host.
+- `https` is required for the base URL (`http` is allowed only for `localhost`).
+- Keys never appear in `repr()`, error messages or logs.
+- Answers larger than 8 MiB are refused.
+
+### Migrating from the single-file client on the Boostly site
+
+Before this release the SDK was downloaded from the Boostly site (`/sdk/boostly.py` or `boostly-python.tar.gz`,
+distribution name `boostly`). That distribution installs the same `boostly` module. Remove it before installing this
+one:
+
+```bash
+pip uninstall boostly
+pip install boostly-sdk
+```
+
+What changed:
+
+- Answers are typed models instead of dicts. Attribute access is new (`page.tasks`, `result.status`); `page["tasks"]`
+  and `result.get("status")` still work.
+- `rewardable()` and `verify_webhook()` work as before; `rewardable()` also takes `CheckResult` and `Event` models.
+- The key can come from an environment variable, so `api_key` is optional.
+- The `client=` argument is now `http_client=`.
+- `BoostlyFactory` no longer inherits the platform methods (`tasks`, `check`…). Use `Boostly` with a bot's platform
+  key for those.
+- `BoostlyFactory.connect()` requires `consent=True`. The old client sent the consent silently; the SDK now asks you
+  to confirm that the bot owner accepts the Boostly terms.
+- `BoostlyError` keeps `code`, `status`, `retryable` and `retry_after`. Specific subclasses such as `RateLimitError`
+  and `AuthenticationError` are new.
+- New: the advertiser API (`BoostlyAdvertiser`), retries and `iter_bots()`.
+
+[Unreleased]: https://github.com/Boostly-Official/boostly-python/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/Boostly-Official/boostly-python/releases/tag/v1.0.0

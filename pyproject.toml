@@ -1,0 +1,95 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "boostly-sdk"
+dynamic = ["version"]
+description = "Official Python SDK for Boostly — Telegram advertising network and Telegram bot monetization API"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [{ name = "Boostly" }]
+keywords = [
+  "boostly", "telegram", "telegram-bot", "telegram-ads", "telegram-advertising", "monetization",
+  "telegram-mini-app", "aiogram", "python-telegram-bot", "sdk", "api-client",
+]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Framework :: AsyncIO",
+  "Topic :: Communications :: Chat",
+  "Topic :: Internet :: WWW/HTTP",
+  "Topic :: Software Development :: Libraries :: Python Modules",
+  "Typing :: Typed",
+]
+dependencies = ["httpx>=0.27,<1"]
+
+[project.optional-dependencies]
+test = ["pytest>=8", "pytest-asyncio>=0.24", "pytest-cov>=5"]
+examples = ["aiogram>=3.13", "python-telegram-bot>=21", "fastapi>=0.110"]
+lint = ["mypy>=1.11", "ruff>=0.6"]
+dev = ["boostly-sdk[test,examples,lint]"]
+
+[project.urls]
+Homepage = "https://www.boostlyofficial.online/"
+Documentation = "https://www.boostlyofficial.online/docs"
+"API reference" = "https://www.boostlyofficial.online/docs/api"
+Source = "https://github.com/Boostly-Official/boostly-python"
+Issues = "https://github.com/Boostly-Official/boostly-python/issues"
+Changelog = "https://github.com/Boostly-Official/boostly-python/blob/main/CHANGELOG.md"
+Telegram = "https://t.me/boostly_official_bot"
+
+[tool.hatch.version]
+path = "src/boostly/_version.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/boostly"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/boostly", "tests", "examples", "README.md", "README.ru.md", "CHANGELOG.md", "LICENSE", "SECURITY.md"]
+exclude = ["**/__pycache__"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+branch = true
+source = ["boostly"]
+
+[tool.coverage.report]
+fail_under = 95
+show_missing = true
+skip_covered = true
+exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError", "@overload"]
+
+[tool.mypy]
+strict = true
+python_version = "3.10"
+files = ["src/boostly"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "BLE", "RUF", "PT", "SIM", "ASYNC"]
+ignore = ["UP006", "UP007", "UP035", "UP045", "RUF022", "S101", "SIM105"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S301", "RUF015", "S105", "S106", "S108", "BLE001", "S311", "PT018", "PT011", "E501", "B023", "SIM117", "RUF001"]
+"examples/**" = ["S105", "S106"]

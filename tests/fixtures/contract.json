@@ -1,0 +1,1313 @@
+{
+ "ads_show": {
+  "body": {
+   "reason": "no_ad",
+   "shown": false
+  },
+  "method": "POST",
+  "path": "/v1/ads/show",
+  "retry_after": null,
+  "status": 200
+ },
+ "balance": {
+  "body": {
+   "available_minor": 9000,
+   "bonus_minor": 0,
+   "campaign_reserved_minor": 99900,
+   "currency": "USD",
+   "debt_minor": 0,
+   "held_minor": 0,
+   "withdrawal_reserved_minor": 0
+  },
+  "method": "GET",
+  "path": "/balance",
+  "retry_after": null,
+  "status": 200
+ },
+ "campaign": {
+  "body": {
+   "audience": "all",
+   "awaiting_funds": 0,
+   "blocked": 0,
+   "budget": 100000,
+   "completed": 1,
+   "daily_limit": 0,
+   "id": "c7621c169bd84025bc551b4f68ab97f7",
+   "issued": 2,
+   "kind": "channel",
+   "last_7_days": [
+    {
+     "completed": 0,
+     "day": "2026-12-06",
+     "spent_minor": 0
+    },
+    {
+     "completed": 0,
+     "day": "2026-12-07",
+     "spent_minor": 0
+    },
+    {
+     "completed": 0,
+     "day": "2026-12-08",
+     "spent_minor": 0
+    },
+    {
+     "completed": 0,
+     "day": "2026-12-09",
+     "spent_minor": 0
+    },
+    {
+     "completed": 0,
+     "day": "2026-12-10",
+     "spent_minor": 0
+    },
+    {
+     "completed": 0,
+     "day": "2026-12-11",
+     "spent_minor": 0
+    },
+    {
+     "completed": 1,
+     "day": "2026-12-12",
+     "spent_minor": 100
+    }
+   ],
+   "left_minor": 99900,
+   "limit_total": 1000,
+   "link": "https://t.me/controlled_channel",
+   "moderation_reason": null,
+   "on_hold": 1,
+   "price": 100,
+   "reverted": 0,
+   "spent": 100,
+   "status": "active",
+   "tier": 0,
+   "title": "Campaign",
+   "today": 1,
+   "topic": "general"
+  },
+  "method": "GET",
+  "path": "/campaigns/c7621c169bd84025bc551b4f68ab97f7",
+  "retry_after": null,
+  "status": 200
+ },
+ "campaign_activate": {
+  "body": {
+   "status": "active"
+  },
+  "method": "POST",
+  "path": "/campaigns/c7621c169bd84025bc551b4f68ab97f7/state",
+  "retry_after": null,
+  "status": 200
+ },
+ "campaign_bots": {
+  "body": {
+   "only_platforms": [
+    "9b7ceeae5422418d80dfcd87dfe6b8ec"
+   ]
+  },
+  "method": "POST",
+  "path": "/campaigns/a28d34af4a9a40e48337e6e41f483578/bots",
+  "retry_after": null,
+  "status": 200
+ },
+ "campaign_close": {
+  "body": {
+   "status": "closed"
+  },
+  "method": "POST",
+  "path": "/campaigns/c7621c169bd84025bc551b4f68ab97f7/state",
+  "retry_after": null,
+  "status": 200
+ },
+ "campaign_create": {
+  "body": {
+   "id": "a28d34af4a9a40e48337e6e41f483578",
+   "status": "pending"
+  },
+  "method": "POST",
+  "path": "/campaigns",
+  "retry_after": null,
+  "status": 201
+ },
+ "campaign_create_conflict": {
+  "body": {
+   "error": {
+    "code": "idempotency_conflict"
+   }
+  },
+  "method": "POST",
+  "path": "/campaigns",
+  "retry_after": null,
+  "status": 409
+ },
+ "campaign_create_draft": {
+  "body": {
+   "id": "a345a41dd4e64e9cbf922b1ba7284301",
+   "status": "draft"
+  },
+  "method": "POST",
+  "path": "/campaigns",
+  "retry_after": null,
+  "status": 201
+ },
+ "campaign_create_repeat": {
+  "body": {
+   "id": "a28d34af4a9a40e48337e6e41f483578",
+   "status": "pending"
+  },
+  "method": "POST",
+  "path": "/campaigns",
+  "retry_after": null,
+  "status": 201
+ },
+ "campaign_delete": {
+  "body": {
+   "status": "deleted"
+  },
+  "method": "DELETE",
+  "path": "/campaigns/a28d34af4a9a40e48337e6e41f483578",
+  "retry_after": null,
+  "status": 200
+ },
+ "campaign_edit": {
+  "body": {
+   "status": "updated"
+  },
+  "method": "PATCH",
+  "path": "/campaigns/a28d34af4a9a40e48337e6e41f483578",
+  "retry_after": null,
+  "status": 200
+ },
+ "campaign_fund": {
+  "body": {
+   "budget_minor": 100010,
+   "spent_minor": 100,
+   "status": "active"
+  },
+  "method": "POST",
+  "path": "/campaigns/c7621c169bd84025bc551b4f68ab97f7/fund",
+  "retry_after": null,
+  "status": 200
+ },
+ "campaign_fund_repeat": {
+  "body": {
+   "budget_minor": 100010,
+   "spent_minor": 100,
+   "status": "active"
+  },
+  "method": "POST",
+  "path": "/campaigns/c7621c169bd84025bc551b4f68ab97f7/fund",
+  "retry_after": null,
+  "status": 200
+ },
+ "campaign_link_wrong_kind": {
+  "body": {
+   "error": {
+    "code": "invalid_campaign_status"
+   }
+  },
+  "method": "POST",
+  "path": "/campaigns/a28d34af4a9a40e48337e6e41f483578/link",
+  "retry_after": null,
+  "status": 409
+ },
+ "campaign_not_found": {
+  "body": {
+   "error": {
+    "code": "not_found"
+   }
+  },
+  "method": "GET",
+  "path": "/campaigns/00000000000000000000000000000000",
+  "retry_after": null,
+  "status": 404
+ },
+ "campaign_pause": {
+  "body": {
+   "status": "paused"
+  },
+  "method": "POST",
+  "path": "/campaigns/c7621c169bd84025bc551b4f68ab97f7/state",
+  "retry_after": null,
+  "status": 200
+ },
+ "campaign_spread": {
+  "body": {
+   "daily_limit": 333
+  },
+  "method": "POST",
+  "path": "/campaigns/c7621c169bd84025bc551b4f68ab97f7/spread",
+  "retry_after": null,
+  "status": 200
+ },
+ "campaigns": {
+  "body": {
+   "campaigns": [
+    {
+     "audience": "all",
+     "awaiting_funds": 0,
+     "blocked": 0,
+     "budget": 100000,
+     "completed": 1,
+     "daily_limit": 0,
+     "id": "c7621c169bd84025bc551b4f68ab97f7",
+     "issued": 2,
+     "kind": "channel",
+     "left_minor": 99900,
+     "limit_total": 1000,
+     "link": "https://t.me/controlled_channel",
+     "moderation_reason": null,
+     "on_hold": 1,
+     "price": 100,
+     "reverted": 0,
+     "spent": 100,
+     "status": "active",
+     "tier": 0,
+     "title": "Campaign",
+     "topic": "general"
+    }
+   ]
+  },
+  "method": "GET",
+  "path": "/campaigns",
+  "retry_after": null,
+  "status": 200
+ },
+ "campaigns_meta": {
+  "body": {
+   "audiences": {
+    "all": {
+     "extra_minor": 0,
+     "multiplier": 1.0,
+     "title": "Все пользователи"
+    },
+    "premium": {
+     "extra_minor": 200,
+     "multiplier": 1.0,
+     "title": "Только Telegram Premium"
+    },
+    "ru": {
+     "extra_minor": 0,
+     "multiplier": 1.2,
+     "title": "Только русскоязычные"
+    }
+   },
+   "daily_limit": "POST /campaigns/{id}/spread",
+   "kinds": {
+    "bot": "бот: оплата за запуск, нужен bot_token",
+    "channel": "канал или чат: оплата за вступивших; бот Boostly должен быть администратором",
+    "folder": "папка с проверкой: link — ссылка t.me/addlist/…, channel_ref — один канал из папки, на который проверяется подписка; бот Boostly должен быть в нём администратором",
+    "link": "ссылка без проверки: оплата за переход (подходит и для папки t.me/addlist/…)"
+   },
+   "limit_max": 10000000,
+   "min_price_minor": 1,
+   "price_tiers": [
+    {
+     "name": "Старт",
+     "note": "медленно: обычная очередь, все площадки",
+     "price_minor": 100,
+     "rub": 1.0,
+     "tier": 0
+    },
+    {
+     "name": "Быстрее",
+     "note": "выше в списке заданий",
+     "price_minor": 140,
+     "rub": 1.4,
+     "tier": 1
+    },
+    {
+     "name": "Стандарт",
+     "note": "ещё выше, набор быстрее",
+     "price_minor": 170,
+     "rub": 1.7,
+     "tier": 2
+    },
+    {
+     "name": "Приоритет",
+     "note": "приоритет в выдаче на площадках, допущенных к тарифу",
+     "price_minor": 200,
+     "rub": 2.0,
+     "tier": 3
+    },
+    {
+     "name": "Премиум",
+     "note": "самый высокий приоритет в выдаче на площадках, допущенных к тарифу",
+     "price_minor": 300,
+     "rub": 3.0,
+     "tier": 4
+    }
+   ],
+   "protection": {
+    "freeze_hours": 24,
+    "refund": "отписка в первые дни — деньги возвращаются в кампанию",
+    "unsubscribe_check_days": 3
+   },
+   "units": "1/10000 USD"
+  },
+  "method": "GET",
+  "path": "/campaigns/meta",
+  "retry_after": null,
+  "status": 200
+ },
+ "catalog": {
+  "body": {
+   "items": []
+  },
+  "method": "GET",
+  "path": "/catalog",
+  "retry_after": null,
+  "status": 200
+ },
+ "catalog_cart": {
+  "body": {
+   "platforms": [
+    "9b7ceeae5422418d80dfcd87dfe6b8ec"
+   ]
+  },
+  "method": "POST",
+  "path": "/catalog/cart",
+  "retry_after": null,
+  "status": 200
+ },
+ "check_batch": {
+  "body": {
+   "confirmed_ids": [
+    "7b4272708fa64d3a9c93aa1d1b5a787a"
+   ],
+   "refresh_tasks": true,
+   "results": [
+    {
+     "credited": false,
+     "id": "7b4272708fa64d3a9c93aa1d1b5a787a",
+     "payout": "held",
+     "publisher_minor": 70,
+     "release_at": 1797157389,
+     "source": "own",
+     "status": "confirmed"
+    },
+    {
+     "code": "not_found",
+     "credited": false,
+     "id": "ffffffffffffffffffffffffffffffff",
+     "refresh_tasks": true,
+     "status": "not_found"
+    }
+   ],
+   "unavailable_ids": [
+    "ffffffffffffffffffffffffffffffff"
+   ]
+  },
+  "method": "POST",
+  "path": "/v1/tasks/check",
+  "retry_after": null,
+  "status": 200
+ },
+ "check_confirmed": {
+  "body": {
+   "credited": false,
+   "id": "7b4272708fa64d3a9c93aa1d1b5a787a",
+   "payout": "held",
+   "publisher_minor": 70,
+   "release_at": 1797157389,
+   "status": "confirmed"
+  },
+  "method": "POST",
+  "path": "/v1/tasks/7b4272708fa64d3a9c93aa1d1b5a787a/check",
+  "retry_after": null,
+  "status": 200
+ },
+ "check_incomplete": {
+  "body": {
+   "credited": false,
+   "id": "7b4272708fa64d3a9c93aa1d1b5a787a",
+   "status": "incomplete"
+  },
+  "method": "POST",
+  "path": "/v1/tasks/7b4272708fa64d3a9c93aa1d1b5a787a/check",
+  "retry_after": null,
+  "status": 200
+ },
+ "check_not_found": {
+  "body": {
+   "error": {
+    "code": "not_found"
+   }
+  },
+  "method": "POST",
+  "path": "/v1/tasks/7b4272708fa64d3a9c93aa1d1b5a787a/check",
+  "retry_after": null,
+  "status": 404
+ },
+ "child_stats": {
+  "body": {
+   "bot_id": 100,
+   "currency": "USD",
+   "earned_minor": 0,
+   "held_minor": 70,
+   "id": "9b7ceeae5422418d80dfcd87dfe6b8ec",
+   "network_confirmed": 0,
+   "own_confirmed": 1,
+   "price_unit": "1/10000 USD"
+  },
+  "method": "GET",
+  "path": "/v1/factory/child/stats",
+  "retry_after": null,
+  "status": 200
+ },
+ "events": {
+  "body": [
+   {
+    "created_at": "2026-12-12 10:23:09",
+    "id": "task:7b4272708fa64d3a9c93aa1d1b5a787a",
+    "payload": {
+     "event": "task.confirmed",
+     "payout": "held",
+     "publisher_minor": 70,
+     "release_at": 1797157389,
+     "source": "own",
+     "task_id": "7b4272708fa64d3a9c93aa1d1b5a787a",
+     "telegram_user": 7301
+    },
+    "sequence": 1
+   }
+  ],
+  "method": "GET",
+  "path": "/v1/events",
+  "retry_after": null,
+  "status": 200
+ },
+ "factory_bot": {
+  "body": {
+   "bot": {
+    "api_activity": {
+     "last_request_at": null,
+     "state": "no_requests"
+    },
+    "bot_health": {
+     "last_attempt_at": null,
+     "state": "unknown"
+    },
+    "bot_id": 25001,
+    "direct_task_links": false,
+    "excluded_offers": [],
+    "excluded_topics": [],
+    "id": "e7eef60a45a94042ae90a1e242fd703d",
+    "is_active": false,
+    "max_tasks": 4,
+    "min_price": 0,
+    "moderation_reason": null,
+    "only_channels": false,
+    "op_enabled": false,
+    "op_tasks": 3,
+    "ownership_verified": true,
+    "refresh_seconds": 3600,
+    "smart_order": true,
+    "status": "pending",
+    "username": "factory_25001_bot"
+   }
+  },
+  "method": "GET",
+  "path": "/v1/factory/bots/25001",
+  "retry_after": null,
+  "status": 200
+ },
+ "factory_bot_missing": {
+  "body": {
+   "error": {
+    "code": "not_found"
+   }
+  },
+  "method": "GET",
+  "path": "/v1/factory/bots/99999",
+  "retry_after": null,
+  "status": 404
+ },
+ "factory_bots": {
+  "body": {
+   "bots": [
+    {
+     "api_activity": {
+      "last_request_at": null,
+      "state": "no_requests"
+     },
+     "bot_health": {
+      "last_attempt_at": null,
+      "state": "unknown"
+     },
+     "bot_id": 25001,
+     "direct_task_links": false,
+     "excluded_offers": [],
+     "excluded_topics": [],
+     "id": "e7eef60a45a94042ae90a1e242fd703d",
+     "is_active": false,
+     "max_tasks": 4,
+     "min_price": 0,
+     "moderation_reason": null,
+     "only_channels": false,
+     "op_enabled": false,
+     "op_tasks": 3,
+     "ownership_verified": true,
+     "refresh_seconds": 3600,
+     "smart_order": true,
+     "status": "pending",
+     "username": "factory_25001_bot"
+    }
+   ],
+   "limit": 20,
+   "offset": 0,
+   "total": 1
+  },
+  "method": "GET",
+  "path": "/v1/factory/bots",
+  "retry_after": null,
+  "status": 200
+ },
+ "factory_connect": {
+  "body": {
+   "bot": {
+    "api_activity": {
+     "last_request_at": null,
+     "state": "no_requests"
+    },
+    "api_key": "test_platform_key_0000000000000000000000",
+    "bot_health": {
+     "last_attempt_at": null,
+     "state": "unknown"
+    },
+    "bot_id": 25001,
+    "direct_task_links": false,
+    "excluded_offers": [],
+    "excluded_topics": [],
+    "id": "e7eef60a45a94042ae90a1e242fd703d",
+    "is_active": false,
+    "max_tasks": 4,
+    "min_price": 0,
+    "moderation_reason": null,
+    "only_channels": false,
+    "op_enabled": false,
+    "op_tasks": 3,
+    "ownership_verified": true,
+    "refresh_seconds": 3600,
+    "smart_order": true,
+    "status": "pending",
+    "username": "factory_25001_bot"
+   },
+   "created": true
+  },
+  "method": "POST",
+  "path": "/v1/factory/bots",
+  "retry_after": null,
+  "status": 201
+ },
+ "factory_connect_again": {
+  "body": {
+   "bot": {
+    "api_activity": {
+     "last_request_at": null,
+     "state": "no_requests"
+    },
+    "bot_health": {
+     "last_attempt_at": null,
+     "state": "unknown"
+    },
+    "bot_id": 25001,
+    "direct_task_links": false,
+    "excluded_offers": [],
+    "excluded_topics": [],
+    "id": "e7eef60a45a94042ae90a1e242fd703d",
+    "is_active": false,
+    "max_tasks": 4,
+    "min_price": 0,
+    "moderation_reason": null,
+    "only_channels": false,
+    "op_enabled": false,
+    "op_tasks": 3,
+    "ownership_verified": true,
+    "refresh_seconds": 3600,
+    "smart_order": true,
+    "status": "pending",
+    "username": "factory_25001_bot"
+   },
+   "created": false
+  },
+  "method": "POST",
+  "path": "/v1/factory/bots",
+  "retry_after": null,
+  "status": 200
+ },
+ "factory_key_issue": {
+  "body": {
+   "factory_key": "blf_test_factory_key_00000000000000000000"
+  },
+  "method": "POST",
+  "path": "/factory/key",
+  "retry_after": null,
+  "status": 200
+ },
+ "factory_key_revoke": {
+  "body": "",
+  "method": "DELETE",
+  "path": "/factory/key",
+  "retry_after": null,
+  "status": 204
+ },
+ "factory_key_status": {
+  "body": {
+   "configured": false
+  },
+  "method": "GET",
+  "path": "/factory/key",
+  "retry_after": null,
+  "status": 200
+ },
+ "factory_revoked": {
+  "body": {
+   "error": {
+    "code": "unauthorized"
+   }
+  },
+  "method": "GET",
+  "path": "/v1/factory/bots",
+  "retry_after": null,
+  "status": 401
+ },
+ "factory_rotate": {
+  "body": {
+   "api_key": "test_platform_key_0000000000000000000000"
+  },
+  "method": "POST",
+  "path": "/v1/factory/bots/25001/api-key",
+  "retry_after": null,
+  "status": 200
+ },
+ "factory_self_test": {
+  "body": {
+   "bot": {
+    "api_activity": {
+     "last_request_at": null,
+     "state": "no_requests"
+    },
+    "bot_health": {
+     "last_attempt_at": null,
+     "state": "unknown"
+    },
+    "bot_id": 25001,
+    "direct_task_links": false,
+    "excluded_offers": [],
+    "excluded_topics": [],
+    "id": "e7eef60a45a94042ae90a1e242fd703d",
+    "is_active": true,
+    "max_tasks": 6,
+    "min_price": 0,
+    "moderation_reason": null,
+    "only_channels": false,
+    "op_enabled": false,
+    "op_tasks": 3,
+    "ownership_verified": true,
+    "refresh_seconds": 3600,
+    "smart_order": true,
+    "status": "active",
+    "username": "factory_25001_bot"
+   },
+   "checked_at": 1797070989,
+   "checks": [
+    {
+     "fix": null,
+     "id": "bot",
+     "state": "ok",
+     "title": "Бот подтверждён"
+    },
+    {
+     "fix": null,
+     "id": "moderation",
+     "state": "ok",
+     "title": "Модерация"
+    },
+    {
+     "fix": "Выпустите ключ («API-ключ» в карточке площадки) и добавьте его на сервер бота.",
+     "id": "key",
+     "state": "fail",
+     "title": "API-ключ"
+    },
+    {
+     "fix": "Добавьте запрос GET /v1/tasks в раздел заданий бота (инструкция: /docs).",
+     "id": "tasks",
+     "state": "fail",
+     "title": "Выдача заданий"
+    },
+    {
+     "fix": "Добавьте кнопку «Проверить» с запросом POST /v1/tasks/{id}/check.",
+     "id": "check",
+     "state": "fail",
+     "title": "Кнопка «Проверить»"
+    },
+    {
+     "fix": null,
+     "id": "url",
+     "state": "skip",
+     "title": "Ссылки заданий"
+    },
+    {
+     "fix": "Без событий пользователь, закрывший страницу без «Проверить», не получит награду. Добавьте опрос GET /v1/events или задайте вебхук: PUT /v1/webhook.",
+     "id": "events",
+     "state": "warn",
+     "title": "События"
+    },
+    {
+     "fix": "Сообщите администратору Boostly.",
+     "id": "gate",
+     "state": "warn",
+     "title": "Проверка устройства"
+    }
+   ],
+   "issue_paused": false,
+   "readiness": 43,
+   "sessions": {
+    "blocked": 0,
+    "completed": 0,
+    "direct": 0,
+    "issued": 0,
+    "opened": 0,
+    "users": 0
+   }
+  },
+  "method": "GET",
+  "path": "/v1/factory/bots/25001/self-test",
+  "retry_after": null,
+  "status": 200
+ },
+ "factory_source_unknown": {
+  "body": {
+   "error": {
+    "code": "source_not_connected"
+   }
+  },
+  "method": "PATCH",
+  "path": "/v1/factory/bots/25001/sources/nonexistent",
+  "retry_after": null,
+  "status": 409
+ },
+ "factory_sources": {
+  "body": {
+   "sources": [
+    {
+     "confirmed": 0,
+     "id": "flyer",
+     "issued": 0,
+     "status": "off",
+     "title": "Flyer"
+    },
+    {
+     "confirmed": 0,
+     "id": "flyer_op",
+     "issued": 0,
+     "status": "off",
+     "title": "Flyer ОП"
+    },
+    {
+     "confirmed": 0,
+     "id": "subgram",
+     "issued": 0,
+     "status": "off",
+     "title": "Subgram"
+    },
+    {
+     "confirmed": 0,
+     "id": "piarflow",
+     "issued": 0,
+     "status": "off",
+     "title": "PiarFlow"
+    },
+    {
+     "confirmed": 0,
+     "id": "darkboost",
+     "issued": 0,
+     "status": "off",
+     "title": "DarkBoost"
+    },
+    {
+     "confirmed": 0,
+     "id": "botohub",
+     "issued": 0,
+     "status": "off",
+     "title": "BotoHub"
+    },
+    {
+     "confirmed": 0,
+     "id": "traffy",
+     "issued": 0,
+     "status": "off",
+     "title": "Traffy"
+    },
+    {
+     "confirmed": 0,
+     "id": "tgrass",
+     "issued": 0,
+     "status": "off",
+     "title": "Tgrass"
+    },
+    {
+     "confirmed": 0,
+     "id": "flowly",
+     "issued": 0,
+     "status": "off",
+     "title": "Flowly"
+    },
+    {
+     "confirmed": 0,
+     "id": "brizahub",
+     "issued": 0,
+     "status": "off",
+     "title": "BrizaHub"
+    },
+    {
+     "confirmed": 0,
+     "id": "mgram",
+     "issued": 0,
+     "status": "off",
+     "title": "MGram"
+    },
+    {
+     "confirmed": 0,
+     "id": "trafix",
+     "issued": 0,
+     "status": "off",
+     "title": "Trafix"
+    }
+   ]
+  },
+  "method": "GET",
+  "path": "/v1/factory/bots/25001/sources",
+  "retry_after": null,
+  "status": 200
+ },
+ "factory_stats": {
+  "body": {
+   "bot_id": 25001,
+   "currency": "USD",
+   "earned_minor": 0,
+   "held_minor": 0,
+   "id": "e7eef60a45a94042ae90a1e242fd703d",
+   "network_confirmed": 0,
+   "own_confirmed": 0,
+   "price_unit": "1/10000 USD"
+  },
+  "method": "GET",
+  "path": "/v1/factory/bots/25001/stats",
+  "retry_after": null,
+  "status": 200
+ },
+ "factory_update": {
+  "body": {
+   "bot": {
+    "api_activity": {
+     "last_request_at": null,
+     "state": "no_requests"
+    },
+    "bot_health": {
+     "last_attempt_at": null,
+     "state": "unknown"
+    },
+    "bot_id": 25001,
+    "direct_task_links": false,
+    "excluded_offers": [],
+    "excluded_topics": [],
+    "id": "e7eef60a45a94042ae90a1e242fd703d",
+    "is_active": true,
+    "max_tasks": 6,
+    "min_price": 0,
+    "moderation_reason": null,
+    "only_channels": false,
+    "op_enabled": false,
+    "op_tasks": 3,
+    "ownership_verified": true,
+    "refresh_seconds": 3600,
+    "smart_order": true,
+    "status": "active",
+    "username": "factory_25001_bot"
+   }
+  },
+  "method": "PATCH",
+  "path": "/v1/factory/bots/25001",
+  "retry_after": null,
+  "status": 200
+ },
+ "factory_update_pending": {
+  "body": {
+   "error": {
+    "code": "invalid_platform_status"
+   }
+  },
+  "method": "PATCH",
+  "path": "/v1/factory/bots/25001",
+  "retry_after": null,
+  "status": 409
+ },
+ "gate": {
+  "body": {
+   "access": false,
+   "tasks": [
+    {
+     "id": "66585a90fb9a4a7f9db14bb07b54c6dc",
+     "kind": "subscribe channel",
+     "link": "https://t.me/controlled_channel",
+     "paid": true,
+     "price": 70,
+     "publisher_minor": 70,
+     "source": "own",
+     "title": "Campaign",
+     "url": "https://t.me/controlled_channel"
+    }
+   ],
+   "text": "Чтобы пользоваться ботом, подпишитесь на каналы ниже и нажмите «Проверить»."
+  },
+  "method": "GET",
+  "path": "/v1/gate",
+  "retry_after": null,
+  "status": 200
+ },
+ "gate_check": {
+  "body": {
+   "access": false,
+   "results": {
+    "66585a90fb9a4a7f9db14bb07b54c6dc": "incomplete"
+   },
+   "tasks": [
+    {
+     "id": "66585a90fb9a4a7f9db14bb07b54c6dc",
+     "kind": "subscribe channel",
+     "link": "https://t.me/controlled_channel",
+     "paid": true,
+     "price": 70,
+     "publisher_minor": 70,
+     "source": "own",
+     "title": "Campaign",
+     "url": "https://t.me/controlled_channel"
+    }
+   ],
+   "text": "Подпишитесь на все каналы ниже и нажмите «Проверить» ещё раз."
+  },
+  "method": "POST",
+  "path": "/v1/gate/check",
+  "retry_after": null,
+  "status": 200
+ },
+ "history": {
+  "body": [
+   {
+    "account": "u:2:available",
+    "created_at": "2026-12-12 10:23:09",
+    "delta": -1000,
+    "id": 2,
+    "kind": "campaign_reserve",
+    "reference": "campaign-reserve:c7621c169bd84025bc551b4f68ab97f7"
+   },
+   {
+    "account": "u:2:available",
+    "created_at": "2026-12-12 10:23:09",
+    "delta": 10000,
+    "id": 1,
+    "kind": "manual_deposit",
+    "reference": "deposit:13861ef26571fbabb5b016b9fa312a9cfe3a3aaa75ac87f962df6b27d6e7e5cb"
+   }
+  ],
+  "method": "GET",
+  "path": "/history",
+  "retry_after": null,
+  "status": 200
+ },
+ "invalid_request": {
+  "body": {
+   "error": {
+    "code": "invalid_request",
+    "fields": [
+     [
+      "query",
+      "telegram_user_id"
+     ]
+    ]
+   }
+  },
+  "method": "GET",
+  "path": "/v1/tasks",
+  "retry_after": null,
+  "status": 422
+ },
+ "method_not_allowed": {
+  "body": {
+   "detail": "Method Not Allowed"
+  },
+  "method": "DELETE",
+  "path": "/v1/tasks",
+  "retry_after": null,
+  "status": 405
+ },
+ "no_auth": {
+  "body": {
+   "error": {
+    "code": "unauthorized"
+   }
+  },
+  "method": "GET",
+  "path": "/v1/tasks",
+  "retry_after": null,
+  "status": 401
+ },
+ "self_test": {
+  "body": {
+   "checked_at": 1797070989,
+   "checks": [
+    {
+     "detail": "Бот не подтверждён",
+     "fix": "Подключите бота токеном из @BotFather: «Заработок» → «Подключить» → «Подключить бота».",
+     "id": "bot",
+     "state": "fail",
+     "title": "Бот подтверждён"
+    },
+    {
+     "detail": "Площадка одобрена",
+     "fix": null,
+     "id": "moderation",
+     "state": "ok",
+     "title": "Модерация"
+    },
+    {
+     "detail": "Ключ работает, последний запрос только что",
+     "fix": null,
+     "id": "key",
+     "state": "ok",
+     "title": "API-ключ"
+    },
+    {
+     "detail": "GET /v1/tasks: последний запрос только что",
+     "fix": null,
+     "id": "tasks",
+     "state": "ok",
+     "title": "Выдача заданий"
+    },
+    {
+     "detail": "POST /v1/tasks/…/check: последний вызов только что",
+     "fix": null,
+     "id": "check",
+     "state": "ok",
+     "title": "Кнопка «Проверить»"
+    },
+    {
+     "detail": "Через страницу проверки открыто 0 из 2 выданных за сутки",
+     "fix": null,
+     "id": "url",
+     "state": "ok",
+     "title": "Ссылки заданий"
+    },
+    {
+     "detail": "GET /v1/events: последнее чтение только что",
+     "fix": null,
+     "id": "events",
+     "state": "ok",
+     "title": "События"
+    },
+    {
+     "detail": "Страница проверки выключена на сервере",
+     "fix": "Сообщите администратору Boostly.",
+     "id": "gate",
+     "state": "warn",
+     "title": "Проверка устройства"
+    }
+   ],
+   "platform": {
+    "id": "9b7ceeae5422418d80dfcd87dfe6b8ec",
+    "status": "active",
+    "username": "phoenixbot"
+   },
+   "readiness": 81,
+   "sessions": {
+    "blocked": 0,
+    "completed": 1,
+    "direct": 0,
+    "issued": 2,
+    "opened": 0,
+    "users": 2
+   }
+  },
+  "method": "GET",
+  "path": "/v1/self-test",
+  "retry_after": null,
+  "status": 200
+ },
+ "tasks": {
+  "body": {
+   "diagnostics": [],
+   "empty_reason": null,
+   "tasks": [
+    {
+     "currency": "USD",
+     "end_user_reward": "set_by_publisher",
+     "expires_at": 1797074589,
+     "id": "7b4272708fa64d3a9c93aa1d1b5a787a",
+     "kind": "subscribe channel",
+     "link": "https://t.me/controlled_channel",
+     "paid": true,
+     "paid_by": "boostly",
+     "photo": null,
+     "price": 70,
+     "price_unit": "1/10000 USD",
+     "publisher_minor": 70,
+     "source": "own",
+     "status": "issued",
+     "telegram_user": 7301,
+     "title": "Campaign",
+     "url": "https://t.me/controlled_channel"
+    }
+   ]
+  },
+  "method": "GET",
+  "path": "/v1/tasks",
+  "retry_after": null,
+  "status": 200
+ },
+ "transfer": {
+  "body": {
+   "amount_minor": 5,
+   "journal_id": 5
+  },
+  "method": "POST",
+  "path": "/balance/transfers",
+  "retry_after": null,
+  "status": 200
+ },
+ "transfer_conflict": {
+  "body": {
+   "error": {
+    "code": "idempotency_conflict"
+   }
+  },
+  "method": "POST",
+  "path": "/balance/transfers",
+  "retry_after": null,
+  "status": 409
+ },
+ "transfer_insufficient": {
+  "body": {
+   "error": {
+    "code": "insufficient_funds"
+   }
+  },
+  "method": "POST",
+  "path": "/balance/transfers",
+  "retry_after": null,
+  "status": 409
+ },
+ "transfer_no_key": {
+  "body": {
+   "error": {
+    "code": "invalid_request",
+    "fields": [
+     [
+      "header",
+      "idempotency-key"
+     ]
+    ]
+   }
+  },
+  "method": "POST",
+  "path": "/balance/transfers",
+  "retry_after": null,
+  "status": 422
+ },
+ "transfer_recipient": {
+  "body": {
+   "available_minor": 9000,
+   "first_name": "",
+   "telegram_id": 3,
+   "username": null
+  },
+  "method": "GET",
+  "path": "/balance/transfer-recipient",
+  "retry_after": null,
+  "status": 200
+ },
+ "transfer_repeat": {
+  "body": {
+   "amount_minor": 5,
+   "journal_id": 5
+  },
+  "method": "POST",
+  "path": "/balance/transfers",
+  "retry_after": null,
+  "status": 200
+ },
+ "unauthorized": {
+  "body": {
+   "error": {
+    "code": "unauthorized"
+   }
+  },
+  "method": "GET",
+  "path": "/v1/tasks",
+  "retry_after": null,
+  "status": 401
+ },
+ "unknown_route": {
+  "body": {
+   "detail": "Not Found"
+  },
+  "method": "GET",
+  "path": "/v1/nothing-here",
+  "retry_after": null,
+  "status": 404
+ },
+ "webhook_delete": {
+  "body": {
+   "webhook_url": null
+  },
+  "method": "DELETE",
+  "path": "/v1/webhook",
+  "retry_after": null,
+  "status": 200
+ },
+ "webhook_set": {
+  "body": {
+   "webhook_secret": "whsec_test_secret_000000000000000",
+   "webhook_url": "https://example.com/boostly-hook"
+  },
+  "method": "PUT",
+  "path": "/v1/webhook",
+  "retry_after": null,
+  "status": 200
+ },
+ "webhook_status": {
+  "body": {
+   "failures": 0,
+   "last_error": null,
+   "retry_at": null,
+   "waiting": 0,
+   "webhook_url": "https://example.com/boostly-hook"
+  },
+  "method": "GET",
+  "path": "/v1/webhook",
+  "retry_after": null,
+  "status": 200
+ },
+ "webhook_test": {
+  "body": {
+   "delivered": true
+  },
+  "method": "POST",
+  "path": "/v1/webhook/test",
+  "retry_after": null,
+  "status": 200
+ },
+ "webhook_test_not_set": {
+  "body": {
+   "error": {
+    "code": "webhook_not_set"
+   }
+  },
+  "method": "POST",
+  "path": "/v1/webhook/test",
+  "retry_after": null,
+  "status": 409
+ }
+}

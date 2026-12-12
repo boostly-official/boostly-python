@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Boostly support (accounts, payments, moderation)
+    url: https://t.me/boostly_official_bot
+    about: Questions about your Boostly account, balance or campaigns go to the Boostly bot, not to this repository.
+  - name: Boostly API documentation
+    url: https://www.boostlyofficial.online/docs/api
+    about: Routes, parameters and limits of the Boostly API.

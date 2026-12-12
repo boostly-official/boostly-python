@@ -163,6 +163,37 @@ async def test_aiogram_example(examples: Any) -> None:
     await module.client.close()
 
 
+async def test_aiogram_example_follows_flyer_and_gate_first(examples: Any) -> None:
+    """Two documented ОП answers: Flyer has already sent its list (send nothing) and «gate_first» (ask again)."""
+    pytest.importorskip("aiogram")
+    module = examples("aiogram_bot")
+    task = CONTRACT["tasks"]["body"]["tasks"][0]
+    server = Server(
+        [
+            httpx.Response(200, json={"access": False, "tasks": [], "sent_by": "flyer", "text": "Subscribe"}),
+            httpx.Response(200, json={"access": False, "tasks": [], "code": "gate_first"}),
+            httpx.Response(200, json={"access": False, "tasks": [task], "text": "New sponsors"}),
+        ]
+    )
+    module.client = async_client(boostly.AsyncBoostly, server, retry=False)
+    answer = Sink()
+    message = SimpleNamespace(from_user=fake_user(), chat=SimpleNamespace(type="private"), answer=answer)
+
+    async def handler(event: Any, data: Any) -> str:
+        return "ok"
+
+    assert await module.GateMiddleware()(handler, message, {}) is None
+    assert answer.sent == []  # nothing duplicated after Flyer
+    alert, shown = Sink(), Sink()
+    callback = SimpleNamespace(data="gate", from_user=fake_user(), answer=alert, message=SimpleNamespace(answer=shown))
+    await module.on_gate_check(callback)
+    assert [r.url.path for r in server.requests] == ["/v1/gate", "/v1/gate/check", "/v1/gate"]
+    assert shown.sent[-1][0][0] == "New sponsors"
+    assert shown.sent[-1][1]["reply_markup"].inline_keyboard[0][0].url == task["url"]
+    assert alert.sent[-1][0][0] == "Subscribe to all channels first."
+    await module.client.close()
+
+
 async def test_ptb_example(examples: Any) -> None:
     pytest.importorskip("telegram")
     module = examples("ptb_bot")

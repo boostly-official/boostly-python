@@ -4,6 +4,21 @@ All notable changes to `boostly-sdk` are listed here. The project follows [Seman
 
 ## [Unreleased]
 
+## [1.0.1]
+
+### Fixed
+
+- `usd_to_minor()`, `minor_to_usd()` and `format_usd()` no longer depend on the caller's decimal context: with a
+  lowered `decimal` precision `usd_to_minor("123.4567")` returned `1234570` instead of `1234567`. They now use
+  exact integer arithmetic. An absurdly large amount (more than 40 digits of minor units) raises `ValueError`.
+- `examples/aiogram_bot.py` follows two documented answers of the mandatory subscription: nothing is sent when Flyer
+  has already sent its channels (`sent_by="flyer"` with no tasks), and `code="gate_first"` asks for the list again
+  and shows it.
+
+### Tests
+
+- Every SDK method is checked against the exact HTTP method and path it calls (42 operations), not only by count.
+
 ## [1.0.0] — first PyPI release
 
 The first release of the official Boostly Python SDK on PyPI, published as `boostly-sdk` (module `boostly`).
@@ -68,5 +83,6 @@ What changed:
   and `AuthenticationError` are new.
 - New: the advertiser API (`BoostlyAdvertiser`), retries and `iter_bots()`.
 
-[Unreleased]: https://github.com/Boostly-Official/boostly-python/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/Boostly-Official/boostly-python/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/Boostly-Official/boostly-python/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/Boostly-Official/boostly-python/releases/tag/v1.0.0

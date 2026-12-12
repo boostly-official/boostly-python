@@ -157,7 +157,7 @@ def check(user_id: int, task_id: str) -> Call[m.CheckResult]:
         f"/v1/tasks/{path_id(task_id, 'task_id')}/check",
         m.CheckResult.parse,
         json={"telegram_user_id": telegram_id(user_id)},
-        safe=True,
+        safe=False,  # avoid multiplying in-flight verification requests
     )
 
 
@@ -167,7 +167,7 @@ def check_batch(user_id: int, task_ids: List[str]) -> Call[m.BatchCheckResult]:
         "/v1/tasks/check",
         m.BatchCheckResult.parse,
         json={"telegram_user_id": telegram_id(user_id), "task_ids": task_ids},
-        safe=True,
+        safe=False,  # avoid multiplying in-flight verification requests
     )
 
 

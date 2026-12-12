@@ -11,12 +11,13 @@ import os
 from typing import Any, Set, Tuple
 
 from aiogram import BaseMiddleware, Bot, Dispatcher, F
+from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import Command
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 
 import boostly
 
-client = boostly.AsyncBoostly()  # one client for the whole bot: connections are reused
+client: boostly.AsyncBoostly  # initialized at startup, reused for the whole bot
 rewarded: Set[Tuple[int, str]] = set()  # use your database in production
 
 
@@ -59,11 +60,22 @@ class GateMiddleware(BaseMiddleware):
 async def cmd_tasks(message: Message) -> None:
     user = message.from_user
     assert user is not None
-    page = await client.tasks(user.id, language_code=user.language_code, is_premium=user.is_premium)
+    try:
+        page = await client.tasks(
+            user.id,
+            language_code=user.language_code,
+            first_name=user.first_name,
+            username=user.username,
+            is_premium=user.is_premium,
+        )
+    except boostly.BoostlyError:
+        await message.answer("Could not load tasks, try again later.")
+        return
     if not page.tasks:
         await message.answer("No tasks right now, come back later.")
         return
-    await message.answer("Complete a task and press «Check»:", reply_markup=tasks_keyboard(page))
+    title = "Complete the first task:" if page.onboarding_required else "Complete a task and press «Check»:"
+    await message.answer(title, reply_markup=tasks_keyboard(page))
 
 
 async def on_check(callback: CallbackQuery) -> None:
@@ -79,17 +91,43 @@ async def on_check(callback: CallbackQuery) -> None:
         await callback.answer("Done! Reward added.", show_alert=True)
     elif result.rewardable:
         await callback.answer("Already rewarded.")
+    elif result.refresh_tasks:
+        await callback.answer("Task list changed. Request /tasks again.", show_alert=True)
+    elif result.code == "open_required":
+        await callback.answer("Open the task using its button first.", show_alert=True)
+    elif result.status == "pending":
+        await callback.answer("Verification pending. Try again later.", show_alert=True)
+    elif result.status == "verification_error":
+        await callback.answer("Could not verify now. Try again later.", show_alert=True)
     else:
         await callback.answer("Not done yet.", show_alert=True)
 
 
 async def on_gate_check(callback: CallbackQuery) -> None:
     user = callback.from_user
-    gate = await client.gate_check(user.id)
-    if gate.code == "gate_first":  # the sponsor list changed: ask for it again and show the new one
-        gate = await client.gate(user.id, language_code=user.language_code, is_premium=user.is_premium)
-        if not gate.access and gate.tasks and callback.message is not None:
-            await callback.message.answer(gate.text or "Subscribe to continue", reply_markup=gate_keyboard(gate))
+    try:
+        gate = await client.gate_check(user.id)
+        if gate.code == "gate_first":
+            gate = await client.gate(
+                user.id,
+                language_code=user.language_code,
+                first_name=user.first_name,
+                username=user.username,
+                is_premium=user.is_premium,
+            )
+    except boostly.BoostlyError:
+        await callback.answer("Could not check now, try again later.", show_alert=True)
+        return
+    message = getattr(callback, "message", None)
+    if isinstance(message, Message):
+        keyboard = gate_keyboard(gate) if not gate.access and gate.tasks else None
+        try:
+            await message.edit_reply_markup(reply_markup=keyboard)
+        except TelegramBadRequest as error:
+            if "message is not modified" not in str(error).lower():
+                raise
+    elif message is not None and not gate.access and gate.tasks:
+        await message.answer(gate.text or "Subscribe to continue", reply_markup=gate_keyboard(gate))
     await callback.answer("Thank you!" if gate.access else "Subscribe to all channels first.", show_alert=True)
 
 
@@ -103,11 +141,10 @@ def build_dispatcher() -> Dispatcher:
 
 
 async def main() -> None:
-    bot = Bot(os.environ["BOT_TOKEN"])
-    try:
+    global client
+    async with boostly.AsyncBoostly() as client:
+        bot = Bot(os.environ["BOT_TOKEN"])
         await build_dispatcher().start_polling(bot)
-    finally:
-        await client.close()
 
 
 if __name__ == "__main__":

@@ -36,7 +36,7 @@ P = "a" * 32
         lambda c: c.tasks(5, init_data=""),
         lambda c: c.tasks(5, exclude="abc"),
         lambda c: c.tasks(5, exclude=[""]),
-        lambda c: c.tasks(5, exclude=[f"{i:0100d}" for i in range(30)]),
+        lambda c: c.tasks(5, exclude=["x" * 257]),
         lambda c: c.tasks(5, language_code=5),
         lambda c: c.check(-1, "a"),
         lambda c: c.check_many(5, "abc"),

@@ -135,9 +135,16 @@ def tasks(
     if kind is not None:
         params["kind"] = _choice(kind, "kind", TASK_KINDS)
     if exclude is not None:
-        excluded = _ids(exclude)[:MAX_EXCLUDE]
+        excluded: List[str] = []
+        length = 0
+        for item in _ids(exclude)[:MAX_EXCLUDE]:
+            size = len(item) + bool(excluded)
+            if length + size > 2000:
+                break  # keep whole ids and preserve the caller\'s priority order
+            excluded.append(item)
+            length += size
         if excluded:
-            params["exclude"] = _text(",".join(excluded), "exclude", 2000)
+            params["exclude"] = ",".join(excluded)
     headers = {}
     if init_data is not None:
         headers["X-Telegram-Init-Data"] = _text(init_data, "init_data", 8192, 1)
@@ -150,7 +157,7 @@ def check(user_id: int, task_id: str) -> Call[m.CheckResult]:
         f"/v1/tasks/{path_id(task_id, 'task_id')}/check",
         m.CheckResult.parse,
         json={"telegram_user_id": telegram_id(user_id)},
-        safe=True,
+        safe=False,  # avoid multiplying in-flight verification requests
     )
 
 
@@ -160,7 +167,7 @@ def check_batch(user_id: int, task_ids: List[str]) -> Call[m.BatchCheckResult]:
         "/v1/tasks/check",
         m.BatchCheckResult.parse,
         json={"telegram_user_id": telegram_id(user_id), "task_ids": task_ids},
-        safe=True,
+        safe=False,  # avoid multiplying in-flight verification requests
     )
 
 
@@ -232,6 +239,41 @@ def delete_webhook() -> Call[m.WebhookConfig]:
 
 def test_webhook() -> Call[m.WebhookTestResult]:
     return Call("POST", "/v1/webhook/test", m.WebhookTestResult.parse)
+
+
+def sandbox_run(send_webhook: bool = False) -> Call[Dict[str, Any]]:
+    """Run non-crediting integration fixtures; optional webhook delivery is never retried."""
+    from . import _parse
+
+    return Call(
+        "POST",
+        "/v1/sandbox/run",
+        lambda data: dict(_parse.mapping(data, "sandbox")),
+        params={"send_webhook": _bool(send_webhook, "send_webhook")},
+    )
+
+
+def webhook_history() -> Call[List[Dict[str, Any]]]:
+    from . import _parse
+
+    return Call(
+        "GET",
+        "/v1/webhook/history",
+        lambda data: _parse.items(
+            _parse.mapping(data, "history"), "items", lambda v, w: dict(_parse.mapping(v, w)), "history", required=True
+        ),
+        safe=True,
+    )
+
+
+def webhook_replay(sequence: int) -> Call[Dict[str, Any]]:
+    from . import _parse
+
+    return Call(
+        "POST",
+        f"/v1/webhook/replay/{_int(sequence, 'sequence', 1, 2**62)}",
+        lambda data: dict(_parse.mapping(data, "replay")),
+    )
 
 
 def self_test() -> Call[m.SelfTest]:

@@ -115,7 +115,7 @@ async def on_shutdown():
 
 ## Методы
 
-Каждый метод — один документированный маршрут [API Boostly](https://www.boostlyofficial.online/docs/api), всего 42.
+Каждый метод — один документированный маршрут [API Boostly](https://www.boostlyofficial.online/docs/api), всего 45.
 «Повтор» — может ли SDK сам повторить запрос (см. [Повторы](#повторы-и-безопасность-денег)).
 
 ### API площадки — `Boostly` / `AsyncBoostly`
@@ -123,8 +123,8 @@ async def on_shutdown():
 | Метод | Маршрут | Возвращает | Повтор |
 |---|---|---|---|
 | `tasks(user_id, *, language_code, first_name, username, is_premium, gender, age, limit, kind, exclude, init_data)` | `GET /v1/tasks` | `TaskList` | да |
-| `check(user_id, task_id)` | `POST /v1/tasks/{id}/check` | `CheckResult` | да |
-| `check_many(user_id, task_ids)` | `POST /v1/tasks/check` (по 30 id) | `BatchCheckResult` | да |
+| `check(user_id, task_id)` | `POST /v1/tasks/{id}/check` | `CheckResult` | нет |
+| `check_many(user_id, task_ids)` | `POST /v1/tasks/check` (по 30 id) | `BatchCheckResult` | нет |
 | `gate(user_id, *, language_code, first_name, username, is_premium, fail_open=True)` | `GET /v1/gate` | `GateResult` | нет — пропускает |
 | `gate_check(user_id)` | `POST /v1/gate/check` | `GateResult` | да |
 | `show_ad(user_id, *, language_code, is_premium)` | `POST /v1/ads/show` | `AdShowResult` | **нет** |
@@ -133,6 +133,9 @@ async def on_shutdown():
 | `webhook_status()` | `GET /v1/webhook` | `WebhookStatus` | да |
 | `delete_webhook()` | `DELETE /v1/webhook` | `WebhookConfig` | да |
 | `test_webhook()` | `POST /v1/webhook/test` | `WebhookTestResult` | нет |
+| `sandbox_run(send_webhook=False)` | `POST /v1/sandbox/run` | `dict` | нет |
+| `webhook_history()` | `GET /v1/webhook/history` | `list[dict]` | да |
+| `webhook_replay(sequence)` | `POST /v1/webhook/replay/{sequence}` | `dict` | нет |
 | `self_test()` | `GET /v1/self-test` | `SelfTest` | да |
 | `stats()` | `GET /v1/factory/child/stats` | `BotStats` | да |
 
@@ -295,11 +298,13 @@ except boostly.BoostlyError as error:
 
 ## Повторы и безопасность денег
 
+`check()` и `check_many()` не повторяются автоматически. Для них стандартный таймаут SDK — 15 секунд; явно заданный таймаут или переданный HTTP-клиент сохраняют свои настройки.
+
 По умолчанию SDK делает до 3 попыток с экспоненциальной задержкой и джиттером (0,5 с, 1 с, … не больше 8 с) и
 соблюдает `Retry-After` до 30 секунд; более долгое ожидание передаётся вам в `RateLimitError.retry_after`.
 Повторяются только:
 
-- запросы, которые не могут ничего изменить дважды, — чтение, проверки заданий и ОП, изменение настроек (столбец «Повтор»).
+- запросы, которые не могут ничего изменить дважды, — чтение, проверки ОП, изменение настроек (столбец «Повтор»).
 
 Остальное SDK сам не повторяет ни при какой ошибке — даже если не удалось открыть соединение. Тогда
 `BoostlyConnectionError.sent` равно `False`: запрос точно не дошёл до Boostly.

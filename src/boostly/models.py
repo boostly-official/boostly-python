@@ -43,6 +43,8 @@ __all__ = [
     "HistoryEntry",
     "PriceTier",
     "CampaignsMeta",
+    "Audience",
+    "CampaignProtection",
     "CampaignDay",
     "Campaign",
     "CampaignCreated",
@@ -672,6 +674,40 @@ class PriceTier(BoostlyObject):
 
 
 @dataclass(frozen=True, kw_only=True)
+class Audience(BoostlyObject):
+    multiplier: float
+    extra_minor: int
+    title: str
+
+    @classmethod
+    def parse(cls, data: Any, where: str = "audience") -> Audience:
+        d = p.mapping(data, where)
+        return cls(
+            raw=d,
+            multiplier=p.req(d, "multiplier", float, where),
+            extra_minor=p.req(d, "extra_minor", int, where),
+            title=p.req(d, "title", str, where),
+        )
+
+
+@dataclass(frozen=True, kw_only=True)
+class CampaignProtection(BoostlyObject):
+    freeze_hours: int
+    unsubscribe_check_days: int
+    refund: str
+
+    @classmethod
+    def parse(cls, data: Any, where: str = "protection") -> CampaignProtection:
+        d = p.mapping(data, where)
+        return cls(
+            raw=d,
+            freeze_hours=p.req(d, "freeze_hours", int, where),
+            unsubscribe_check_days=p.req(d, "unsubscribe_check_days", int, where),
+            refund=p.req(d, "refund", str, where),
+        )
+
+
+@dataclass(frozen=True, kw_only=True)
 class CampaignsMeta(BoostlyObject):
     """Campaign kinds, price tiers, audiences and limits: ask before creating a campaign."""
 
@@ -679,6 +715,10 @@ class CampaignsMeta(BoostlyObject):
     kinds: Dict[str, str] = field(default_factory=dict)
     min_price_minor: Optional[int] = None
     limit_max: Optional[int] = None
+    folder_price_tiers: List[PriceTier] = field(default_factory=list)
+    min_price_minor_by_kind: Dict[str, int] = field(default_factory=dict)
+    audiences: Dict[str, Audience] = field(default_factory=dict)
+    protection: Optional[CampaignProtection] = None
 
     @classmethod
     def parse(cls, data: Any, where: str = "campaigns_meta") -> CampaignsMeta:
@@ -689,6 +729,18 @@ class CampaignsMeta(BoostlyObject):
             kinds=p.str_map(d, "kinds", where),
             min_price_minor=p.opt(d, "min_price_minor", int, where),
             limit_max=p.opt(d, "limit_max", int, where),
+            folder_price_tiers=p.items(d, "folder_price_tiers", PriceTier.parse, where),
+            min_price_minor_by_kind={
+                k: p.req(d["min_price_minor_by_kind"], k, int, where + ".min_price_minor_by_kind")
+                for k in p.opt(d, "min_price_minor_by_kind", dict, where, {})
+            },
+            audiences={
+                k: Audience.parse(v, where + ".audiences." + k)
+                for k, v in p.opt(d, "audiences", dict, where, {}).items()
+            },
+            protection=CampaignProtection.parse(d["protection"], where + ".protection")
+            if d.get("protection") is not None
+            else None,
         )
 
 

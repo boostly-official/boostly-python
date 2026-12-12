@@ -73,7 +73,7 @@ async def cmd_tasks(message: Message) -> None:
     if not page.tasks:
         await message.answer("No tasks right now, come back later.")
         return
-    title = "Complete the first task to get started:" if page.onboarding_required else "Complete a task and press «Check»:"
+    title = "Complete the first task:" if page.onboarding_required else "Complete a task and press «Check»:"
     await message.answer(title, reply_markup=tasks_keyboard(page))
 
 

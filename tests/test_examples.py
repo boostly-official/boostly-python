@@ -297,3 +297,29 @@ def test_example_mains(examples: Any, monkeypatch: pytest.MonkeyPatch, capsys: p
     asyncio.run(examples("quickstart_async").main())
     out = capsys.readouterr().out
     assert "Campaign: https://t.me/controlled_channel" in out and "available: $0.90" in out and "{7301: 1}" in out
+
+
+async def test_aiogram_example_verification_statuses(examples: Any) -> None:
+    pytest.importorskip("aiogram")
+    module = examples("aiogram_bot")
+    responses = [
+        {"id": TASK, "status": "incomplete", "code": "open_required"},
+        {"id": TASK, "status": "pending"},
+        {"id": TASK, "status": "verification_error"},
+        {"id": TASK, "status": "unavailable", "refresh_tasks": True},
+    ]
+    server = Server([httpx.Response(200, json=r) for r in responses] + [httpx.Response(503)])
+    module.client = async_client(boostly.AsyncBoostly, server, retry=False)
+    alert = Sink()
+    callback = SimpleNamespace(data=f"check:{TASK}", from_user=fake_user(), answer=alert)
+    for _ in responses:
+        await module.on_check(callback)
+    await module.on_gate_check(callback)
+    assert [a[0][0] for a in alert.sent] == [
+        "Open the task using its button first.",
+        "Verification pending. Try again later.",
+        "Could not verify now. Try again later.",
+        "Task list changed. Request /tasks again.",
+        "Could not check now, try again later.",
+    ]
+    await module.client.close()

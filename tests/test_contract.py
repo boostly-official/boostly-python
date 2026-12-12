@@ -8,8 +8,10 @@ body the API expects, and it reads the API's real answer into the typed model.
 from __future__ import annotations
 
 import inspect
+import re
 from typing import Any, Callable, Dict, List, Optional, Tuple, Type
 
+import httpx
 import pytest
 
 import boostly
@@ -558,3 +560,92 @@ def test_every_documented_route_has_a_method() -> None:
     helpers = {"close", "rewardable", "verify_webhook", "parse_webhook", "iter_events", "iter_bots", "check_many"}
     routes = count - sum(1 for c in (Boostly, BoostlyFactory, BoostlyAdvertiser) for n in _public(c) if n in helpers)
     assert routes + 1 == 42  # check_many is POST /v1/tasks/check
+
+
+# Every method of the SDK and the one route it calls: a renamed method or a wrong path fails here, not only a count.
+ROUTE_OF = {
+    "Boostly": {
+        "tasks": ("GET", "/v1/tasks", lambda c: c.tasks(1)),
+        "check": ("POST", "/v1/tasks/t1/check", lambda c: c.check(1, "t1")),
+        "check_many": ("POST", "/v1/tasks/check", lambda c: c.check_many(1, ["t1"])),
+        "gate": ("GET", "/v1/gate", lambda c: c.gate(1, fail_open=False)),
+        "gate_check": ("POST", "/v1/gate/check", lambda c: c.gate_check(1)),
+        "show_ad": ("POST", "/v1/ads/show", lambda c: c.show_ad(1)),
+        "events": ("GET", "/v1/events", lambda c: c.events()),
+        "iter_events": ("GET", "/v1/events", lambda c: list(c.iter_events())),
+        "set_webhook": ("PUT", "/v1/webhook", lambda c: c.set_webhook("https://bot.example/hook")),
+        "webhook_status": ("GET", "/v1/webhook", lambda c: c.webhook_status()),
+        "delete_webhook": ("DELETE", "/v1/webhook", lambda c: c.delete_webhook()),
+        "test_webhook": ("POST", "/v1/webhook/test", lambda c: c.test_webhook()),
+        "self_test": ("GET", "/v1/self-test", lambda c: c.self_test()),
+        "stats": ("GET", "/v1/factory/child/stats", lambda c: c.stats()),
+    },
+    "BoostlyFactory": {
+        "bots": ("GET", "/v1/factory/bots", lambda c: c.bots()),
+        "iter_bots": ("GET", "/v1/factory/bots", lambda c: list(c.iter_bots())),
+        "connect": ("POST", "/v1/factory/bots", lambda c: c.connect("1:" + "A" * 35, consent=True)),
+        "bot": ("GET", "/v1/factory/bots/5", lambda c: c.bot(5)),
+        "update": ("PATCH", "/v1/factory/bots/5", lambda c: c.update(5, is_active=True)),
+        "bot_sources": ("GET", "/v1/factory/bots/5/sources", lambda c: c.bot_sources(5)),
+        "set_bot_source": ("PATCH", "/v1/factory/bots/5/sources/flyer", lambda c: c.set_bot_source(5, "flyer", True)),
+        "bot_stats": ("GET", "/v1/factory/bots/5/stats", lambda c: c.bot_stats(5)),
+        "bot_self_test": ("GET", "/v1/factory/bots/5/self-test", lambda c: c.bot_self_test(5)),
+        "rotate_key": ("POST", "/v1/factory/bots/5/api-key", lambda c: c.rotate_key(5)),
+    },
+    "BoostlyAdvertiser": {
+        "balance": ("GET", "/balance", lambda c: c.balance()),
+        "history": ("GET", "/history", lambda c: c.history()),
+        "transfer_recipient": ("GET", "/balance/transfer-recipient", lambda c: c.transfer_recipient("@someone")),
+        "transfer": ("POST", "/balance/transfers", lambda c: c.transfer(7, 100, idempotency_key="k" * 16)),
+        "campaigns_meta": ("GET", "/campaigns/meta", lambda c: c.campaigns_meta()),
+        "campaigns": ("GET", "/campaigns", lambda c: c.campaigns()),
+        "campaign": ("GET", "/campaigns/c1", lambda c: c.campaign("c1")),
+        "create_campaign": (
+            "POST",
+            "/campaigns",
+            lambda c: c.create_campaign(
+                kind="link", link="https://example.com/x", price_minor=100, budget_minor=1000, limit_total=10
+            ),
+        ),
+        "edit_campaign": ("PATCH", "/campaigns/c1", lambda c: c.edit_campaign("c1", title="New")),
+        "delete_campaign": ("DELETE", "/campaigns/c1", lambda c: c.delete_campaign("c1")),
+        "set_campaign_bots": ("POST", "/campaigns/c1/bots", lambda c: c.set_campaign_bots("c1", ["a" * 32])),
+        "spread_campaign": ("POST", "/campaigns/c1/spread", lambda c: c.spread_campaign("c1", 3)),
+        "fund_campaign": ("POST", "/campaigns/c1/fund", lambda c: c.fund_campaign("c1", 100, idempotency_key="k" * 16)),
+        "set_campaign_link": ("POST", "/campaigns/c1/link", lambda c: c.set_campaign_link("c1")),
+        "set_campaign_state": ("POST", "/campaigns/c1/state", lambda c: c.set_campaign_state("c1", "paused")),
+        "catalog": ("GET", "/catalog", lambda c: c.catalog()),
+        "set_catalog_cart": ("POST", "/catalog/cart", lambda c: c.set_catalog_cart(["a" * 32])),
+        "factory_key_status": ("GET", "/factory/key", lambda c: c.factory_key_status()),
+        "issue_factory_key": ("POST", "/factory/key", lambda c: c.issue_factory_key()),
+        "revoke_factory_key": ("DELETE", "/factory/key", lambda c: c.revoke_factory_key()),
+    },
+}
+NOT_ROUTES = {"close", "rewardable", "verify_webhook", "parse_webhook"}
+
+
+@pytest.mark.parametrize("cls", [Boostly, BoostlyFactory, BoostlyAdvertiser], ids=lambda c: c.__name__)
+def test_every_method_calls_its_own_route(cls: type) -> None:
+    table = ROUTE_OF[cls.__name__]
+    assert set(_public(cls)) - NOT_ROUTES == set(table)  # a new or renamed method must be added to the table
+    for name, (verb, path, call) in table.items():
+        server = Server(lambda request: httpx.Response(418, json={"error": {"code": "teapot"}}))
+        client = sync_client(cls, server, retry=False)
+        try:
+            call(client)
+        except boostly.BoostlyError:
+            pass
+        finally:
+            client.close()
+        assert server.requests, name
+        request = server.requests[0]
+        assert (request.method, request.url.path) == (verb, path), name
+
+
+def test_the_route_table_covers_the_42_public_operations() -> None:
+    operations = {
+        (verb, re.sub(r"/(t1|5|c1|flyer)(?=/|$)", "/{}", path))
+        for table in ROUTE_OF.values()
+        for verb, path, _ in table.values()
+    }
+    assert len(operations) == 42

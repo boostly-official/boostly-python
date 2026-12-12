@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import decimal
 import hashlib
 import hmac
 import json
@@ -184,6 +185,23 @@ def test_money_refuses_floats_and_hidden_rounding(value: Any, error: type) -> No
         boostly.usd_to_minor(value)
 
 
+@pytest.mark.parametrize("precision", [1, 3, 6, 28])
+@pytest.mark.parametrize("rounding", [decimal.ROUND_DOWN, decimal.ROUND_HALF_EVEN, decimal.ROUND_UP])
+def test_money_does_not_depend_on_the_callers_decimal_context(precision: int, rounding: str) -> None:
+    with decimal.localcontext() as context:
+        context.prec, context.rounding = precision, rounding
+        assert boostly.usd_to_minor("123.4567") == 1234567
+        assert boostly.usd_to_minor("-0.0001") == -1 and boostly.usd_to_minor("5.50") == 55000
+        assert boostly.usd_to_minor("1.2E+3") == 12_000_000 and boostly.usd_to_minor("0.00010") == 1
+        assert boostly.usd_to_minor(Decimal("123456789.9999")) == 1234567899999
+        with pytest.raises(ValueError):
+            boostly.usd_to_minor("123.45678")  # five decimals are refused in any context
+        assert boostly.minor_to_usd(1234567) == Decimal("123.4567") and str(boostly.minor_to_usd(-1)) == "-0.0001"
+        assert boostly.format_usd(1234567) == "$123.4567" and boostly.format_usd(0) == "$0.00"
+    with pytest.raises(ValueError):
+        boostly.usd_to_minor("1e100")
+
+
 def test_amount_checks() -> None:
     from boostly.money import check_amount
 
@@ -193,6 +211,8 @@ def test_amount_checks() -> None:
             check_amount(bad)
     with pytest.raises(TypeError):
         boostly.minor_to_usd(1.5)  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        boostly.format_usd(Decimal("1"))  # type: ignore[arg-type]
 
 
 # ── webhooks ─────────────────────────────────────────────────────────────────────────────────────────────────

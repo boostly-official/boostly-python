@@ -50,6 +50,8 @@ class GateMiddleware(BaseMiddleware):
         )
         if gate.access:
             return await handler(event, data)
+        if gate.sent_by == "flyer" and not gate.tasks:
+            return None  # Flyer has already sent its channels to the user through your bot: send nothing
         await event.answer(gate.text or "Subscribe to continue", reply_markup=gate_keyboard(gate))
         return None
 
@@ -82,7 +84,12 @@ async def on_check(callback: CallbackQuery) -> None:
 
 
 async def on_gate_check(callback: CallbackQuery) -> None:
-    gate = await client.gate_check(callback.from_user.id)
+    user = callback.from_user
+    gate = await client.gate_check(user.id)
+    if gate.code == "gate_first":  # the sponsor list changed: ask for it again and show the new one
+        gate = await client.gate(user.id, language_code=user.language_code, is_premium=user.is_premium)
+        if not gate.access and gate.tasks and callback.message is not None:
+            await callback.message.answer(gate.text or "Subscribe to continue", reply_markup=gate_keyboard(gate))
     await callback.answer("Thank you!" if gate.access else "Subscribe to all channels first.", show_alert=True)
 
 

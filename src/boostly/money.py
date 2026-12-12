@@ -29,7 +29,9 @@ def minor_to_usd(amount_minor: int) -> Decimal:
     """``12345`` → ``Decimal('1.2345')``."""
     if isinstance(amount_minor, bool) or not isinstance(amount_minor, int):
         raise TypeError("amount_minor must be an int")
-    return Decimal(amount_minor).scaleb(-4)
+    # Built from digits, so the caller's decimal context (precision, rounding) cannot change the result.
+    digits = tuple(int(d) for d in str(abs(amount_minor)))
+    return Decimal((1 if amount_minor < 0 else 0, digits, -4))
 
 
 def usd_to_minor(usd: Union[Decimal, str, int]) -> int:
@@ -42,16 +44,26 @@ def usd_to_minor(usd: Union[Decimal, str, int]) -> int:
         raise ValueError(f"not a number: {usd!r}") from None
     if not value.is_finite():
         raise ValueError("amount must be finite")
-    minor = value * MINOR_PER_USD
-    if minor != minor.to_integral_value():
-        raise ValueError("Boostly amounts have at most 4 decimal places (1/10000 USD)")
-    return int(minor)
+    # Integer arithmetic on the exact digits: independent of the caller's decimal context (precision, rounding).
+    sign, digits, power = value.as_tuple()
+    exponent = int(power) + 4  # a finite Decimal has an int exponent; dollars → minor units
+    number = int("".join(map(str, digits)) or "0")
+    if number and len(str(number)) + exponent > 40:  # far above any amount (the API takes up to 10**12)
+        raise ValueError("amount is too large")
+    if exponent >= 0:
+        minor = number * int(10**exponent)
+    else:
+        minor, rest = divmod(number, int(10 ** (-exponent)))
+        if rest:
+            raise ValueError("Boostly amounts have at most 4 decimal places (1/10000 USD)")
+    return -minor if sign else minor
 
 
 def format_usd(amount_minor: int) -> str:
     """``12345`` → ``"$1.2345"``; ``-500`` → ``"-$0.05"``. Trailing zeros after two decimals are dropped."""
-    value = minor_to_usd(amount_minor)
-    sign = "-" if value < 0 else ""
-    text = f"{abs(value):.4f}".rstrip("0")
-    whole, _, cents = text.partition(".")
-    return f"{sign}${whole}.{cents.ljust(2, '0')}"
+    if isinstance(amount_minor, bool) or not isinstance(amount_minor, int):
+        raise TypeError("amount_minor must be an int")
+    # Integer arithmetic: the caller's decimal context cannot round the amount shown.
+    whole, fraction = divmod(abs(amount_minor), MINOR_PER_USD)
+    cents = f"{fraction:04d}".rstrip("0").ljust(2, "0")
+    return f"{'-' if amount_minor < 0 else ''}${whole}.{cents}"

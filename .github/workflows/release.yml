@@ -42,7 +42,7 @@ jobs:
         run: |
           echo "Run the release from the main branch, not $GITHUB_REF"
           exit 1
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: actions/setup-python@v5

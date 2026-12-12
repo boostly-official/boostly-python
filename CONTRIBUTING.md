@@ -55,3 +55,12 @@ their methods or signatures differ.
 Open an issue with the SDK version, the Python version, what you did, what you expected and what happened. Remove
 every key, token and user id from logs first. Report security problems privately, as described in
 [SECURITY.md](SECURITY.md).
+
+## Releasing (maintainers)
+
+Releases are published by hand with PyPI Trusted Publishing; no token is stored in the repository.
+
+1. Set the version in `src/boostly/_version.py`, move the **Unreleased** notes in `CHANGELOG.md` under it, merge to `main`.
+2. Actions → **Release** → Run workflow on `main` with `target: testpypi` and the version. Check the package on TestPyPI.
+3. Run it again with `target: pypi`. The publish step waits until a reviewer approves the `pypi` environment.
+4. Tag the released commit `vX.Y.Z` and create a GitHub release with the changelog notes.

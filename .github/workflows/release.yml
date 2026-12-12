@@ -1,46 +1,86 @@
-# Publishes with PyPI Trusted Publishing: no API token is stored in this repository.
+# Publishes boostly-sdk with PyPI Trusted Publishing: no API token is stored anywhere.
 #
-# - Run it by hand (Actions → Release → Run workflow) to publish to TestPyPI only.
-# - Push a tag vX.Y.Z to publish to TestPyPI, then to PyPI. The PyPI step waits for a reviewer to approve
-#   the "pypi" environment (Settings → Environments → pypi → Required reviewers).
+# Runs only by hand: Actions → Release → Run workflow (branch main).
+#   target  testpypi — publish to TestPyPI (a trial run);
+#           pypi     — publish to PyPI. It waits until a reviewer approves the "pypi" environment.
+#   version — must equal src/boostly/_version.py, so a release is never published by mistake.
+#
+# PyPI trusted publisher: owner Boostly-Official, repository boostly-python, workflow release.yml, environment pypi.
+# TestPyPI trusted publisher (optional): the same, with environment testpypi.
 name: Release
 
 on:
-  push:
-    tags: ["v*.*.*"]
   workflow_dispatch:
+    inputs:
+      target:
+        description: Where to publish
+        required: true
+        type: choice
+        options: [testpypi, pypi]
+        default: testpypi
+      version:
+        description: Version to publish (must match src/boostly/_version.py)
+        required: true
+        type: string
 
 permissions:
   contents: read
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
   build:
-    name: Build
+    name: Build and check
     runs-on: ubuntu-latest
     steps:
+      - name: Only from main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "Run the release from the main branch, not $GITHUB_REF"
+          exit 1
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - name: The tag must match the package version
-        if: startsWith(github.ref, 'refs/tags/')
+      - name: The version must match the package
+        env:
+          WANTED: ${{ inputs.version }}
         run: |
           version=$(python -c "import re; print(re.search(r'\"(.+)\"', open('src/boostly/_version.py').read())[1])")
-          test "v$version" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME does not match version $version"; exit 1; }
+          test "$version" = "$WANTED" || { echo "asked for $WANTED, the package is $version"; exit 1; }
+      - name: The version must not be on the index yet
+        env:
+          TARGET: ${{ inputs.target }}
+          WANTED: ${{ inputs.version }}
+        run: |
+          host=pypi.org; [ "$TARGET" = testpypi ] && host=test.pypi.org
+          code=$(curl -s -o /dev/null -w '%{http_code}' "https://$host/pypi/boostly-sdk/$WANTED/json")
+          test "$code" = 404 || { echo "boostly-sdk $WANTED is already on $host (HTTP $code)"; exit 1; }
       - run: python -m pip install build twine -e ".[test,examples]"
       - run: python -m pytest
       - run: python -m build
       - run: python -m twine check --strict dist/*
       - run: python scripts/check_dist.py dist
+      - name: Install the wheel in a clean environment
+        env:
+          WANTED: ${{ inputs.version }}
+        run: |
+          python -m venv /tmp/clean
+          /tmp/clean/bin/python -m pip install dist/*.whl
+          cd /tmp && /tmp/clean/bin/python -I "$GITHUB_WORKSPACE/scripts/smoke_test.py" "$WANTED"
       - uses: actions/upload-artifact@v4
         with:
           name: dist
           path: dist/
+          if-no-files-found: error
 
   testpypi:
     name: Publish to TestPyPI
+    if: inputs.target == 'testpypi'
     needs: build
     runs-on: ubuntu-latest
     environment:
@@ -59,8 +99,8 @@ jobs:
 
   pypi:
     name: Publish to PyPI
-    if: startsWith(github.ref, 'refs/tags/')
-    needs: testpypi
+    if: inputs.target == 'pypi'
+    needs: build
     runs-on: ubuntu-latest
     environment:
       name: pypi

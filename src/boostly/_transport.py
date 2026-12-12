@@ -57,7 +57,7 @@ TimeoutTypes = Union[float, httpx.Timeout, None]
 class RetryPolicy:
     """When and how the SDK repeats a failed request by itself.
 
-    Only requests that cannot change anything twice are repeated: reads (GET), task and gate checks, settings and
+    Only requests that cannot change anything twice are repeated: reads (GET), gate checks, settings and
     webhook removal. Money operations, campaign creation, ad shows, key rotation and other changes are **never**
     repeated automatically, whatever the error, even when the connection could not be opened. Repeat them yourself
     with the ``idempotency_key`` of the error.

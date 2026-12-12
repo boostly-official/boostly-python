@@ -4,6 +4,11 @@ All notable changes to `boostly-sdk` are listed here. The project follows [Seman
 
 ## [Unreleased]
 
+- Task checks no longer retry automatically; their SDK-managed default read timeout is 15 seconds. Caller-supplied timeouts remain unchanged.
+- Exclusions preserve complete task IDs within the 50-ID and 2000-character limits.
+- Added sandbox runs, manual webhook history and replay, and typed campaign price grids, audiences and protection.
+- Improved aiogram example lifecycle, onboarding, verification statuses and sponsor refresh.
+
 ## [1.0.1]
 
 ### Fixed

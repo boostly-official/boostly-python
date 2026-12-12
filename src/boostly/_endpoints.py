@@ -241,6 +241,41 @@ def test_webhook() -> Call[m.WebhookTestResult]:
     return Call("POST", "/v1/webhook/test", m.WebhookTestResult.parse)
 
 
+def sandbox_run(send_webhook: bool = False) -> Call[Dict[str, Any]]:
+    """Run non-crediting integration fixtures; optional webhook delivery is never retried."""
+    from . import _parse
+
+    return Call(
+        "POST",
+        "/v1/sandbox/run",
+        lambda data: dict(_parse.mapping(data, "sandbox")),
+        params={"send_webhook": _bool(send_webhook, "send_webhook")},
+    )
+
+
+def webhook_history() -> Call[List[Dict[str, Any]]]:
+    from . import _parse
+
+    return Call(
+        "GET",
+        "/v1/webhook/history",
+        lambda data: _parse.items(
+            _parse.mapping(data, "history"), "items", lambda v, w: dict(_parse.mapping(v, w)), "history", required=True
+        ),
+        safe=True,
+    )
+
+
+def webhook_replay(sequence: int) -> Call[Dict[str, Any]]:
+    from . import _parse
+
+    return Call(
+        "POST",
+        f"/v1/webhook/replay/{_int(sequence, 'sequence', 1, 2**62)}",
+        lambda data: dict(_parse.mapping(data, "replay")),
+    )
+
+
 def self_test() -> Call[m.SelfTest]:
     return Call("GET", "/v1/self-test", m.SelfTest.parse, safe=True)
 

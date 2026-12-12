@@ -6,7 +6,9 @@
 #   version — must equal src/boostly/_version.py, so a release is never published by mistake.
 #
 # PyPI trusted publisher: owner Boostly-Official, repository boostly-python, workflow release.yml, environment pypi.
-# TestPyPI trusted publisher (optional): the same, with environment testpypi.
+# TestPyPI trusted publisher (optional): the same, with environment testpypi (a separate setting on test.pypi.org).
+# Only the two publish jobs get id-token: write, and only they use the environments the publishers name.
+# The publish action is pinned to a commit: it is the step that holds the upload token.
 name: Release
 
 on:
@@ -80,7 +82,7 @@ jobs:
 
   testpypi:
     name: Publish to TestPyPI
-    if: inputs.target == 'testpypi'
+    if: inputs.target == 'testpypi' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     environment:
@@ -93,13 +95,13 @@ jobs:
         with:
           name: dist
           path: dist/
-      - uses: pypa/gh-action-pypi-publish@release/v1
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
         with:
           repository-url: https://test.pypi.org/legacy/
 
   pypi:
     name: Publish to PyPI
-    if: inputs.target == 'pypi'
+    if: inputs.target == 'pypi' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     environment:
@@ -112,4 +114,4 @@ jobs:
         with:
           name: dist
           path: dist/
-      - uses: pypa/gh-action-pypi-publish@release/v1
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3

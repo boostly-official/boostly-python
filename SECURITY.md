@@ -31,7 +31,10 @@ website), use the same private channels.
 - The base URL must be `https` (plain `http` only for `localhost`) and must not contain a user name, password,
   query or fragment.
 - Keys are never shown in `repr()`, error messages or logs. Webhook secrets and new bot keys are hidden in `repr()`.
-- Money operations are never repeated automatically, and they always carry an idempotency key.
+- Secrets that the server echoes back are replaced by `[redacted]` in errors (`code`, `body`, `fields`, redirect
+  `location`), and the exception chain holds no request with an `Authorization` header.
+- Calls that change state (money included) are never repeated automatically, and money operations always carry an
+  idempotency key.
 - Webhook signatures are compared in constant time, and signed requests older than 5 minutes are refused.
 - Answers larger than 8 MiB are refused.
 

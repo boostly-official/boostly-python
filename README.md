@@ -297,8 +297,10 @@ except boostly.BoostlyError as error:
 By default the SDK makes up to 3 attempts with exponential backoff and jitter (0.5 s, 1 s, … at most 8 s) and honours
 `Retry-After` up to 30 seconds; a longer wait is passed to you as `RateLimitError.retry_after`. It repeats only:
 
-- requests that cannot change anything twice — reads, task and gate checks, settings updates (the «Retried» column);
-- a request whose connection could not even be opened (connect error, connect or pool timeout): it never reached Boostly.
+- requests that cannot change anything twice — reads, task and gate checks, settings updates (the «Retried» column).
+
+Nothing else is repeated automatically, whatever the error — not even when the connection could not be opened.
+`BoostlyConnectionError.sent` is `False` in that case: the request surely did not reach Boostly.
 
 **Transfers, campaign funding and creation, ad shows, closing a campaign, connecting a bot and key rotation are never
 repeated automatically.** `transfer()`, `fund_campaign()` and `create_campaign()` always send an `Idempotency-Key`.

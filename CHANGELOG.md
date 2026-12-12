@@ -36,6 +36,10 @@ The first release of the official Boostly Python SDK on PyPI, published as `boos
 - TLS certificates are always verified. Redirects are never followed, so the key is never sent to another host.
 - `https` is required for the base URL (`http` is allowed only for `localhost`).
 - Keys never appear in `repr()`, error messages or logs.
+- Secrets that the server echoes back (the key, a bot token, a webhook secret, Telegram `initData`) are replaced by
+  `[redacted]` in `error.code`, `error.body`, validation fields and redirect targets. The httpx exception, which keeps
+  the request with its `Authorization` header, is not kept in the exception chain.
+- A call that changes state is never repeated automatically, even when the connection could not be opened.
 - Answers larger than 8 MiB are refused.
 
 ### Migrating from the single-file client on the Boostly site

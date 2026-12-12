@@ -13,7 +13,7 @@ import ssl
 import time
 import uuid
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, Generic, List, Mapping, Optional, Set, TypeVar, Union
+from typing import Any, Callable, Dict, Generic, Iterable, List, Mapping, Optional, Set, Tuple, TypeVar, Union
 from urllib.parse import quote
 
 import httpx
@@ -57,9 +57,10 @@ TimeoutTypes = Union[float, httpx.Timeout, None]
 class RetryPolicy:
     """When and how the SDK repeats a failed request by itself.
 
-    Only requests that cannot change anything twice are repeated: reads (GET), task and gate checks, and webhook
-    removal. Money operations, campaign creation, ad shows and other changes are **never** repeated automatically,
-    except when the connection could not even be opened (then the request certainly did not reach Boostly).
+    Only requests that cannot change anything twice are repeated: reads (GET), task and gate checks, settings and
+    webhook removal. Money operations, campaign creation, ad shows, key rotation and other changes are **never**
+    repeated automatically, whatever the error, even when the connection could not be opened. Repeat them yourself
+    with the ``idempotency_key`` of the error.
 
     Args:
         max_attempts: attempts in total, the first one included (1 turns retries off).
@@ -107,9 +108,10 @@ class Call(Generic[T]):
     method: str
     path: str
     parse: Callable[[Any], T]
-    params: Optional[Dict[str, Any]] = None
-    json: Any = None
-    headers: Dict[str, str] = field(default_factory=dict)
+    # Hidden from repr: they can hold a bot token, a webhook secret, Telegram initData or a user's profile.
+    params: Optional[Dict[str, Any]] = field(default=None, repr=False)
+    json: Any = field(default=None, repr=False)
+    headers: Dict[str, str] = field(default_factory=dict, repr=False)
     safe: bool = False  # repeating it cannot change anything twice
     idempotency_key: Optional[str] = None
     empty_ok: bool = False  # 204 / empty body is the normal answer
@@ -230,6 +232,103 @@ def _cause_chain(error: BaseException) -> List[BaseException]:
     return chain
 
 
+# ── Secrets ──────────────────────────────────────────────────────────────────────────────────────────────────
+# Errors end up in logs, error trackers and chat messages. A server, a proxy or an attacker in front of Boostly may
+# echo a key back; nothing that looks like a secret is passed on.
+
+REDACTED = "[redacted]"
+_SECRET_TEXT = re.compile(
+    r"(?i:\bbearer\s+[^\s\"',;]+)"  # an Authorization header value
+    r"|\b\d{5,12}:[A-Za-z0-9_-]{30,}"  # a Telegram bot token
+    r"|\bblf_[A-Za-z0-9_-]{16,}"  # a Boostly factory key
+)
+_SECRET_NAMES = frozenset(
+    {"key", "apikey", "secret", "token", "password", "passwd", "authorization", "cookie", "initdata", "init_data"}
+)
+_SAFE_CODE = re.compile(r"[a-z][a-z0-9_]{0,63}")
+
+
+def secret_name(name: str) -> bool:
+    """A field or header whose value is a secret: api_key, webhook_secret, bot_token, X-Telegram-Init-Data…"""
+    lowered = name.lower().replace("-", "_")
+    if lowered == "idempotency_key":
+        return False
+    return lowered in _SECRET_NAMES or lowered.endswith(("_key", "_secret", "_token", "_password", "_init_data"))
+
+
+def call_secrets(key: Optional[str], call: Call[Any]) -> Tuple[str, ...]:
+    """The client key and every secret this call sends (bot token, webhook secret, initData)."""
+    found: List[str] = [key] if key else []
+
+    def walk(value: Any) -> None:
+        if isinstance(value, Mapping):
+            for name, item in value.items():
+                if isinstance(item, str) and secret_name(str(name)):
+                    found.append(item)
+                else:
+                    walk(item)
+        elif isinstance(value, (list, tuple)):
+            for item in value:
+                walk(item)
+
+    walk(call.json)
+    walk(call.params)
+    walk(call.headers)
+    return tuple(sorted({s for s in found if len(s) >= 6}, key=len, reverse=True))
+
+
+def _redact_text(text: str, secrets: Iterable[str]) -> str:
+    for secret in secrets:
+        for form in {secret, quote(secret, safe=""), quote(secret)}:
+            text = text.replace(form, REDACTED)
+    return _SECRET_TEXT.sub(REDACTED, text)
+
+
+def redact(value: Any, secrets: Iterable[str] = ()) -> Any:
+    """A copy of a JSON value with secrets replaced by ``[redacted]``; the shape and other values are kept."""
+    secrets = tuple(secrets)
+    if isinstance(value, str):
+        return _redact_text(value, secrets)
+    if isinstance(value, Mapping):
+        return {
+            redact(name, secrets): REDACTED
+            if isinstance(item, str) and item and isinstance(name, str) and secret_name(name)
+            else redact(item, secrets)
+            for name, item in value.items()
+        }
+    if isinstance(value, (list, tuple)):
+        return [redact(item, secrets) for item in value]
+    return value
+
+
+def safe_code(code: str, secrets: Iterable[str] = ()) -> bool:
+    """An error code of the server is shown only when it looks like one: ``not_found``, ``insufficient_funds``."""
+    return bool(_SAFE_CODE.fullmatch(code)) and _redact_text(code, secrets) == code
+
+
+def detach(error: BoostlyError, secrets: Tuple[str, ...]) -> BoostlyError:
+    """Cut the httpx exception off an SDK error before it is raised to the caller.
+
+    httpx exceptions keep the request they failed on, ``Authorization`` header included, and error trackers and
+    debuggers walk ``__cause__`` / ``__context__``. The cause is replaced by a copy with the same type and a cleaned
+    message, without the request; the low-level reason (socket, TLS) stays below it.
+    """
+    cause = error.__cause__ or error.__context__
+    if isinstance(cause, httpx.HTTPError):
+        message = _redact_text(str(cause), secrets)
+        try:
+            copy: BaseException = type(cause)(message)
+        except TypeError:  # an httpx error with another constructor
+            copy = Exception(f"{type(cause).__name__}: {message}")
+        copy.__cause__ = cause.__cause__
+        copy.__suppress_context__ = True
+        error.__cause__ = copy
+    if isinstance(error.__context__, httpx.HTTPError):
+        error.__context__ = None
+    error.__suppress_context__ = True
+    return error
+
+
 def transport_error(error: httpx.TransportError, call: Call[Any]) -> BoostlyConnectionError:
     """Turn an httpx failure into an SDK error. ``sent=False`` only when the request surely never left."""
     where = {"method": call.method, "path": call.path, "idempotency_key": call.idempotency_key}
@@ -288,14 +387,17 @@ _CODE_ERRORS: Dict[str, type] = {
 _DETAIL_CODES = {404: "not_found", 405: "method_not_allowed"}
 
 
-def api_error(status: int, body: Any, headers: Mapping[str, str], call: Call[Any]) -> BoostlyAPIError:
+def api_error(
+    status: int, body: Any, headers: Mapping[str, str], call: Call[Any], secrets: Tuple[str, ...] = ()
+) -> BoostlyAPIError:
+    body = redact(body, secrets)
     code: Optional[str] = None
     fields: Any = ()
     server_retryable: Optional[bool] = None
     if isinstance(body, Mapping):
         error = body.get("error")
         if isinstance(error, Mapping):
-            if isinstance(error.get("code"), str) and error["code"]:
+            if isinstance(error.get("code"), str) and safe_code(error["code"], secrets):
                 code = error["code"]
             if isinstance(error.get("fields"), list):
                 fields = [f for f in error["fields"] if isinstance(f, list)]
@@ -322,10 +424,14 @@ def api_error(status: int, body: Any, headers: Mapping[str, str], call: Call[Any
     return cls(code, **kwargs)  # type: ignore[no-any-return]
 
 
-def redirect_error(response: httpx.Response, call: Call[Any]) -> UnexpectedRedirectError:
+def redirect_error(response: httpx.Response, call: Call[Any], secrets: Tuple[str, ...] = ()) -> UnexpectedRedirectError:
     location = response.headers.get("location")
-    # httpx already refused a Location it cannot parse; show only scheme, host and path of the target.
-    shown = str(response.url.join(location).copy_with(query=None, fragment=None)) if location else None
+    shown: Optional[str] = None
+    if location:
+        # httpx already refused a Location it cannot parse. Show scheme, host and path only: no user:password,
+        # no query, no fragment, and no secret in the path.
+        target = response.url.join(location)
+        shown = redact(f"{target.scheme}://{target.netloc.decode('ascii')}{target.path}", secrets)
     return UnexpectedRedirectError(
         "unexpected_redirect",
         "Boostly answered with a redirect; check base_url",
@@ -337,7 +443,9 @@ def redirect_error(response: httpx.Response, call: Call[Any]) -> UnexpectedRedir
     )
 
 
-def decode(status: int, content: bytes, headers: Mapping[str, str], call: Call[Any]) -> Any:
+def decode(
+    status: int, content: bytes, headers: Mapping[str, str], call: Call[Any], secrets: Tuple[str, ...] = ()
+) -> Any:
     """Parse a complete answer, or raise the matching error."""
     body: Any = None
     if content.strip():
@@ -372,17 +480,18 @@ def decode(status: int, content: bytes, headers: Mapping[str, str], call: Call[A
             error.status, error.method, error.path = status, call.method, call.path
             error.idempotency_key = call.idempotency_key
             raise
-    raise api_error(status, body, headers, call)
+    raise api_error(status, body, headers, call, secrets)
 
 
 def should_retry(error: BoostlyError, call: Call[Any], attempt: int, policy: RetryPolicy) -> Optional[float]:
     """Seconds to wait before repeating, or None to give up and raise."""
-    if attempt >= policy.max_attempts or not error.retryable:
+    # A call that can change something (money, a campaign, an ad, a key) is never repeated automatically, not even
+    # when the connection was never opened: the caller repeats it with the idempotency key from the error.
+    if not call.safe or attempt >= policy.max_attempts or not error.retryable:
         return None
-    if isinstance(error, BoostlyConnectionError):
-        if not (call.safe or error.sent is False):
-            return None
-    elif not (isinstance(error, BoostlyAPIError) and call.safe and error.status in RETRY_STATUSES):
+    if not isinstance(error, BoostlyConnectionError) and not (
+        isinstance(error, BoostlyAPIError) and error.status in RETRY_STATUSES
+    ):
         return None
     if error.retry_after is not None and error.retry_after > policy.max_retry_after:
         return None

@@ -65,6 +65,13 @@ class _AsyncClient(_Core):
     # ── execution ──
 
     async def _once(self, call: t.Call[T]) -> T:
+        try:
+            return await self._attempt(call)
+        except BoostlyError as error:
+            failure = t.detach(error, t.call_secrets(self._key, call))
+        raise failure  # outside the except block: the httpx exception does not become its __context__
+
+    async def _attempt(self, call: t.Call[T]) -> T:
         if self._closed:
             raise RuntimeError("this Boostly client is closed")
         request = self._build(self._http, call)
@@ -74,7 +81,7 @@ class _AsyncClient(_Core):
             raise t.transport_error(error, call) from error
         try:
             if response.is_redirect or 300 <= response.status_code < 400:
-                raise t.redirect_error(response, call)
+                raise t.redirect_error(response, call, t.call_secrets(self._key, call))
             if self._content_length(response) > t.MAX_RESPONSE_BYTES:
                 raise t.too_large(call)
             chunks, size = [], 0
@@ -89,7 +96,7 @@ class _AsyncClient(_Core):
             status, headers = response.status_code, response.headers
         finally:
             await response.aclose()
-        return t.decode(status, b"".join(chunks), headers, call)  # type: ignore[no-any-return]
+        return t.decode(status, b"".join(chunks), headers, call, t.call_secrets(self._key, call))  # type: ignore[no-any-return]
 
     async def _run(self, call: t.Call[T], retry: Optional[t.RetryPolicy] = None) -> T:
         policy = retry or self.retry

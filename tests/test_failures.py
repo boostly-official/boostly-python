@@ -83,6 +83,9 @@ def test_connection_failure_is_retried_then_succeeds(no_sleep: List[float]) -> N
 @pytest.mark.parametrize(
     "failure",
     [
+        httpx.ConnectError("refused"),  # never sent: still not repeated by the SDK
+        httpx.ConnectTimeout("slow connect"),
+        httpx.PoolTimeout("pool full"),
         httpx.ReadTimeout("no answer"),
         httpx.RemoteProtocolError("dropped"),
         httpx.WriteTimeout("half sent"),
@@ -115,14 +118,80 @@ def test_money_and_create_operations_are_never_repeated_automatically(
 
 
 @pytest.mark.parametrize("call", [lambda c: c.transfer(3, 500), lambda c: c.fund_campaign("c" * 32, 500)])
-def test_money_operation_is_retried_only_when_the_connection_never_opened(call: Any, no_sleep: List[float]) -> None:
-    """A refused connection means the request never left: repeating it, with the same key, is safe."""
+def test_money_operation_is_not_retried_even_when_the_connection_never_opened(call: Any, no_sleep: List[float]) -> None:
+    """No automatic repeat of a money operation at all. The caller repeats it with the key from the error."""
     answer = recorded("transfer") if call(_Probe()) == "transfer" else recorded("campaign_fund")
-    server = Server([httpx.ConnectError("refused"), httpx.ConnectTimeout("slow"), answer])
+    server = Server([httpx.ConnectError("refused"), answer])
     with sync_client(BoostlyAdvertiser, server, ADV_KEY) as client:
-        call(client)
-    keys = {request.headers["idempotency-key"] for request in server.requests}
-    assert len(server.requests) == 3 and len(keys) == 1 and next(iter(keys)).startswith("sdk-")
+        with pytest.raises(boostly.BoostlyConnectionError) as caught:
+            call(client)
+        assert len(server.requests) == 1 and no_sleep == []
+        assert caught.value.sent is False and caught.value.retryable
+        key = caught.value.idempotency_key
+        assert key and key.startswith("sdk-")
+        if call(_Probe()) == "transfer":
+            client.transfer(3, 500, idempotency_key=key)
+        else:
+            client.fund_campaign("c" * 32, 500, idempotency_key=key)
+    assert [r.headers["idempotency-key"] for r in server.requests] == [key, key]
+
+
+UNSAFE_CALLS = [
+    ("p", lambda c: c.show_ad(5)),
+    ("p", lambda c: c.set_webhook("https://bot.example/hook")),
+    ("p", lambda c: c.test_webhook()),
+    ("f", lambda c: c.connect("1:" + "a" * 30, consent=True)),
+    ("f", lambda c: c.rotate_key(25001)),
+    ("a", lambda c: c.transfer(3, 500)),
+    ("a", lambda c: c.fund_campaign("c" * 32, 500)),
+    (
+        "a",
+        lambda c: c.create_campaign(
+            kind="link", link="https://example.com/x", price_minor=100, budget_minor=1000, limit_total=10
+        ),
+    ),
+    ("a", lambda c: c.delete_campaign("c" * 32)),
+    ("a", lambda c: c.set_campaign_state("c" * 32, "closed")),
+    ("a", lambda c: c.issue_factory_key()),
+]
+CLIENTS = {
+    "p": (Boostly, AsyncBoostly, "test_platform_key_0000000000000000000000"),
+    "f": (boostly.BoostlyFactory, boostly.AsyncBoostlyFactory, "blf_test_factory_key_00000000000000000000"),
+    "a": (BoostlyAdvertiser, AsyncBoostlyAdvertiser, ADV_KEY),
+}
+
+
+@pytest.mark.parametrize(("kind", "call"), UNSAFE_CALLS)
+@pytest.mark.parametrize("failure", [lambda: httpx.ConnectError("refused"), lambda: httpx.PoolTimeout("full")])
+def test_no_state_changing_call_is_repeated_automatically(
+    kind: str, call: Any, failure: Any, no_sleep: List[float]
+) -> None:
+    sync_cls, _, key = CLIENTS[kind]
+    server = Server([failure(), failure()])
+    with sync_client(sync_cls, server, key, retry=boostly.RetryPolicy(max_attempts=10)) as client:
+        with pytest.raises(boostly.BoostlyConnectionError) as caught:
+            call(client)
+    assert caught.value.sent is False
+    assert len(server.requests) == 1 and no_sleep == []
+
+
+@pytest.mark.parametrize(("kind", "call"), UNSAFE_CALLS)
+async def test_no_state_changing_call_is_repeated_automatically_async(
+    kind: str, call: Any, no_sleep: List[float]
+) -> None:
+    _, async_cls, key = CLIENTS[kind]
+    server = Server([httpx.ConnectError("refused"), httpx.ConnectError("refused")])
+    async with async_client(async_cls, server, key, retry=boostly.RetryPolicy(max_attempts=10)) as client:
+        with pytest.raises(boostly.BoostlyConnectionError):
+            await call(client)
+    assert len(server.requests) == 1 and no_sleep == []
+
+
+def test_safe_calls_are_still_repeated_after_a_connection_error(no_sleep: List[float]) -> None:
+    server = Server([httpx.ConnectError("refused"), httpx.ConnectTimeout("slow"), ok()])
+    with sync_client(Boostly, server) as client:
+        assert client.self_test().readiness == 100
+    assert len(server.requests) == 3 and len(no_sleep) == 2
 
 
 class _Probe:
@@ -508,3 +577,11 @@ async def test_async_huge_and_broken_streams(monkeypatch: pytest.MonkeyPatch, no
         with pytest.raises(boostly.UnexpectedResponseError) as caught:
             await client.self_test()
     assert caught.value.code == "response_too_large"
+
+
+def test_an_unusual_retryable_status_is_left_to_the_caller(no_sleep: List[float]) -> None:
+    # 408 is retryable (repeating later can succeed) but is not in the list the SDK repeats by itself.
+    server = Server([httpx.Response(408)])
+    with sync_client(Boostly, server) as client, pytest.raises(boostly.BoostlyAPIError) as caught:
+        client.self_test()
+    assert caught.value.retryable and len(server.requests) == 1 and no_sleep == []

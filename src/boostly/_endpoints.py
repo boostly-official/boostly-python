@@ -135,9 +135,16 @@ def tasks(
     if kind is not None:
         params["kind"] = _choice(kind, "kind", TASK_KINDS)
     if exclude is not None:
-        excluded = _ids(exclude)[:MAX_EXCLUDE]
+        excluded: List[str] = []
+        length = 0
+        for item in _ids(exclude)[:MAX_EXCLUDE]:
+            size = len(item) + bool(excluded)
+            if length + size > 2000:
+                break  # keep whole ids and preserve the caller\'s priority order
+            excluded.append(item)
+            length += size
         if excluded:
-            params["exclude"] = _text(",".join(excluded), "exclude", 2000)
+            params["exclude"] = ",".join(excluded)
     headers = {}
     if init_data is not None:
         headers["X-Telegram-Init-Data"] = _text(init_data, "init_data", 8192, 1)

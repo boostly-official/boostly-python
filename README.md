@@ -115,7 +115,7 @@ Full bots: [aiogram 3](https://github.com/Boostly-Official/boostly-python/blob/m
 
 ## Methods
 
-Each method is one documented route of the [Boostly API](https://www.boostlyofficial.online/docs/api) — 42 routes
+Each method is one documented route of the [Boostly API](https://www.boostlyofficial.online/docs/api) — 45 routes
 in total. «Retried» says whether the SDK may repeat the request by itself (see [Retries](#retries-and-money-safety)).
 
 ### Platform API — `Boostly` / `AsyncBoostly`
@@ -123,8 +123,8 @@ in total. «Retried» says whether the SDK may repeat the request by itself (see
 | Method | Route | Returns | Retried |
 |---|---|---|---|
 | `tasks(user_id, *, language_code, first_name, username, is_premium, gender, age, limit, kind, exclude, init_data)` | `GET /v1/tasks` | `TaskList` | yes |
-| `check(user_id, task_id)` | `POST /v1/tasks/{id}/check` | `CheckResult` | yes |
-| `check_many(user_id, task_ids)` | `POST /v1/tasks/check` (30 ids per request) | `BatchCheckResult` | yes |
+| `check(user_id, task_id)` | `POST /v1/tasks/{id}/check` | `CheckResult` | no |
+| `check_many(user_id, task_ids)` | `POST /v1/tasks/check` (30 ids per request) | `BatchCheckResult` | no |
 | `gate(user_id, *, language_code, first_name, username, is_premium, fail_open=True)` | `GET /v1/gate` | `GateResult` | no — fails open |
 | `gate_check(user_id)` | `POST /v1/gate/check` | `GateResult` | yes |
 | `show_ad(user_id, *, language_code, is_premium)` | `POST /v1/ads/show` | `AdShowResult` | **no** |
@@ -133,6 +133,9 @@ in total. «Retried» says whether the SDK may repeat the request by itself (see
 | `webhook_status()` | `GET /v1/webhook` | `WebhookStatus` | yes |
 | `delete_webhook()` | `DELETE /v1/webhook` | `WebhookConfig` | yes |
 | `test_webhook()` | `POST /v1/webhook/test` | `WebhookTestResult` | no |
+| `sandbox_run(send_webhook=False)` | `POST /v1/sandbox/run` | `dict` | no |
+| `webhook_history()` | `GET /v1/webhook/history` | `list[dict]` | yes |
+| `webhook_replay(sequence)` | `POST /v1/webhook/replay/{sequence}` | `dict` | no |
 | `self_test()` | `GET /v1/self-test` | `SelfTest` | yes |
 | `stats()` | `GET /v1/factory/child/stats` | `BotStats` | yes |
 
@@ -294,10 +297,12 @@ except boostly.BoostlyError as error:
 
 ## Retries and money safety
 
+`check()` and `check_many()` are not retried automatically. Their SDK-managed default read timeout is 15 seconds; explicitly configured timeouts and custom HTTP clients retain their settings.
+
 By default the SDK makes up to 3 attempts with exponential backoff and jitter (0.5 s, 1 s, … at most 8 s) and honours
 `Retry-After` up to 30 seconds; a longer wait is passed to you as `RateLimitError.retry_after`. It repeats only:
 
-- requests that cannot change anything twice — reads, task and gate checks, settings updates (the «Retried» column).
+- requests that cannot change anything twice — reads, gate checks, settings updates (the «Retried» column).
 
 Nothing else is repeated automatically, whatever the error — not even when the connection could not be opened.
 `BoostlyConnectionError.sent` is `False` in that case: the request surely did not reach Boostly.

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import socket
+import threading
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
@@ -86,13 +88,77 @@ def no_sleep(monkeypatch: pytest.MonkeyPatch) -> List[float]:
     return waits
 
 
+# ── no real network ──────────────────────────────────────────────────────────────────────────────────────────
+#
+# Every test runs with the network blocked: no connection, no DNS lookup, no datagram leaves the machine.
+#
+# The one exception is socket.socketpair(). asyncio uses it for the event loop's internal wake-up pipe. Where the
+# operating system has no native socketpair (Windows), Python builds the pair by connecting two sockets over the
+# loopback interface. That connection never leaves the machine, so it is allowed: only to a loopback address and
+# only while socket.socketpair() is running.
+
+SOCKETPAIR = socket.socketpair  # the real implementation; a test may replace it to imitate Windows
+_inside = threading.local()
+LOOPBACK_HOSTS = frozenset({"127.0.0.1", "::1", "localhost"})
+
+
+class RealNetworkUsed(AssertionError):
+    """A test tried to reach the network."""
+
+
+def _refuse(what: str) -> RealNetworkUsed:
+    return RealNetworkUsed(f"tests must not use the real network ({what})")
+
+
+def _loopback(address: Any) -> bool:
+    if isinstance(address, tuple) and address:
+        host = address[0]
+        return isinstance(host, str) and host in LOOPBACK_HOSTS
+    return False
+
+
+def _socketpair(*args: Any, **kwargs: Any) -> Any:
+    _inside.depth = getattr(_inside, "depth", 0) + 1
+    try:
+        return SOCKETPAIR(*args, **kwargs)
+    finally:
+        _inside.depth -= 1
+
+
+def _in_socketpair() -> bool:
+    return getattr(_inside, "depth", 0) > 0
+
+
 @pytest.fixture(autouse=True)
 def _no_real_network(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Any attempt to open a real socket fails the test."""
-    import socket
+    """Connections, DNS lookups and datagrams fail the test, except the loopback pair inside socket.socketpair()."""
+    connect, connect_ex = socket.socket.connect, socket.socket.connect_ex
 
-    def refuse(*args: Any, **kwargs: Any) -> None:
-        raise AssertionError("tests must not use the real network")
+    def guarded_connect(self: socket.socket, address: Any) -> None:
+        if _in_socketpair() and _loopback(address):
+            connect(self, address)
+            return
+        raise _refuse(f"connect to {address!r}")
 
-    monkeypatch.setattr(socket.socket, "connect", refuse)
-    monkeypatch.setattr(socket, "create_connection", refuse)
+    def guarded_connect_ex(self: socket.socket, address: Any) -> int:
+        if _in_socketpair() and _loopback(address):
+            return connect_ex(self, address)
+        raise _refuse(f"connect_ex to {address!r}")
+
+    def refuse_connection(address: Any, *args: Any, **kwargs: Any) -> None:
+        raise _refuse(f"create_connection to {address!r}")
+
+    def refuse_lookup(host: Any, *args: Any, **kwargs: Any) -> None:
+        raise _refuse(f"DNS lookup of {host!r}")
+
+    def refuse_datagram(self: socket.socket, data: Any, *args: Any) -> None:
+        raise _refuse("sendto")
+
+    monkeypatch.setattr(socket.socket, "connect", guarded_connect)
+    monkeypatch.setattr(socket.socket, "connect_ex", guarded_connect_ex)
+    monkeypatch.setattr(socket.socket, "sendto", refuse_datagram)
+    monkeypatch.setattr(socket, "create_connection", refuse_connection)
+    monkeypatch.setattr(socket, "getaddrinfo", refuse_lookup)
+    monkeypatch.setattr(socket, "gethostbyname", refuse_lookup)
+    monkeypatch.setattr(socket, "gethostbyname_ex", refuse_lookup)
+    monkeypatch.setattr(socket, "socketpair", _socketpair)

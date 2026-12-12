@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import time
-from typing import Any, Dict, AsyncIterator, Iterable, List, Optional, Sequence, TypeVar, Union
+from typing import Any, AsyncIterator, Dict, Iterable, List, Optional, Sequence, TypeVar, Union
 
 import httpx
 

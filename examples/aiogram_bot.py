@@ -11,6 +11,7 @@ import os
 from typing import Any, Set, Tuple
 
 from aiogram import BaseMiddleware, Bot, Dispatcher, F
+from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import Command
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 
@@ -118,12 +119,15 @@ async def on_gate_check(callback: CallbackQuery) -> None:
         await callback.answer("Could not check now, try again later.", show_alert=True)
         return
     message = getattr(callback, "message", None)
-    if message is not None:
-        if gate.access:
-            if isinstance(message, Message):
-                await message.edit_reply_markup(reply_markup=None)
-        elif gate.tasks:
-            await message.answer(gate.text or "Subscribe to continue", reply_markup=gate_keyboard(gate))
+    if isinstance(message, Message):
+        keyboard = gate_keyboard(gate) if not gate.access and gate.tasks else None
+        try:
+            await message.edit_reply_markup(reply_markup=keyboard)
+        except TelegramBadRequest as error:
+            if "message is not modified" not in str(error).lower():
+                raise
+    elif message is not None and not gate.access and gate.tasks:
+        await message.answer(gate.text or "Subscribe to continue", reply_markup=gate_keyboard(gate))
     await callback.answer("Thank you!" if gate.access else "Subscribe to all channels first.", show_alert=True)
 
 
